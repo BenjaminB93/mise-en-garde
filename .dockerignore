@@ -1,0 +1,13 @@
+# Seuls package*.json, src/ et public/ entrent dans l'image (voir Dockerfile) ;
+# cette liste évite surtout d'envoyer secrets et données au moteur Docker.
+.git
+node_modules
+data
+**/*.sqlite
+**/*.sqlite-*
+**/*.db
+.env
+.env.*
+!.env.example
+test
+CLAUDE.md

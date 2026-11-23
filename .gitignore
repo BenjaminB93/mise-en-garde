@@ -1,0 +1,15 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Base locale
+data/
+*.sqlite
+*.sqlite-*
+*.db
+
+node_modules/
+
+# Notes de travail locales (environnement perso)
+CLAUDE.md

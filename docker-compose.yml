@@ -1,0 +1,43 @@
+# Appli seule : le reverse proxy HTTPS (Caddy) est un projet à part, commun à toutes les applis du serveur.
+# Contrat avec le proxy : service « mise-en-garde », port 3000, sur le réseau externe « mise-en-garde_edge », aucun port publié.
+# .env sert deux fois : env_file de l'appli, et substitution de ${SITE_DOMAIN} ci-dessous.
+name: mise-en-garde
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  mise-en-garde:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    # Prioritaires sur .env : une copie de .env.example (HOST=127.0.0.1…) ne doit pas casser le conteneur.
+    environment:
+      NODE_ENV: production
+      TRUST_PROXY: "1"
+      HOST: 0.0.0.0
+      PORT: "3000"
+      DB_PATH: /data/app.sqlite
+      SITE_URL: "https://${SITE_DOMAIN:?SITE_DOMAIN manquant dans .env}"
+    volumes:
+      - ./data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    networks:
+      - edge
+    logging: *logging
+
+# Créé une fois sur le serveur : docker network create mise-en-garde_edge. Seuls l'appli et le proxy le rejoignent.
+networks:
+  edge:
+    name: mise-en-garde_edge
+    external: true
