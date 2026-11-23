@@ -4,23 +4,47 @@ import { etag } from 'hono/etag';
 import { HTTPException } from 'hono/http-exception';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { serveStatic } from '@hono/node-server/serve-static';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Db } from '../db/index.ts';
+import { HashBusyError } from '../infra/secrets.ts';
+import type { Push } from '../ports.ts';
 import { AppError } from '../usecases/context.ts';
+import { MAX_IMPORT_BYTES } from '../usecases/import.ts';
+import { type AuthEnv, type Limits, createAuthRoutes, sessionMiddleware } from './auth.ts';
+import { createAdminRoutes } from './competitions.ts';
+import { createPublicRoutes } from './public.ts';
+import { createPushRoutes } from './push.ts';
+import { TooManyAttemptsError, defaultLimits } from './rate-limit.ts';
 
 export const PUBLIC_DIR = join(import.meta.dirname, '..', '..', 'public');
 
-// siteUrl : origine publique (contrôle d'Origin). production : Origin comparé à siteUrl seul.
-export type AppDeps = { db: Db; now?: () => Date; siteUrl?: string; production?: boolean };
+// siteUrl : origine publique (contrôle d'Origin) ; en https, cookies Secure. production : cookies Secure, Origin comparé à siteUrl seul.
+// push absent : notifications désactivées. trustProxy : l'adresse du client est lue dans X-Forwarded-For (derrière le reverse proxy).
+// background : reçoit les envois de notifications lancés après la réponse (les tests les attendent).
+export type AppDeps = {
+  db: Db; push?: Push; now?: () => Date; siteUrl?: string; production?: boolean; trustProxy?: boolean; limits?: Limits;
+  background?: (task: Promise<void>) => void;
+};
 
 const STATUS: Record<string, ContentfulStatusCode> = {
   unauthorized: 401,
+  invalid_credentials: 401,
   forbidden: 403,
   invalid_input: 400,
   json_required: 400,
   invalid_json: 400,
   not_found: 404,
+  older_file: 409,
+  closed: 409,
+  invalid_xml: 400,
+  unsupported_format: 400,
+  unsupported_media_type: 415,
+  too_many_attempts: 429,
+  push_unavailable: 503,
 };
+
+const IMPORT_PATH = /^\/api\/admin\/competitions\/[^/]+\/import$/;
 
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -39,9 +63,13 @@ const DEFAULT_REFERRER_POLICY = 'strict-origin-when-cross-origin';
 
 export function createApp(deps: AppDeps): Hono {
   const app = new Hono();
-  const api = new Hono();
+  const api = new Hono<AuthEnv>();
+  const now = deps.now ?? (() => new Date());
   const siteUrl = new URL(deps.siteUrl ?? 'http://localhost:3000').origin;
   const production = deps.production ?? false;
+  const secureCookie = production || siteUrl.startsWith('https:');
+  const auth = { db: deps.db, now, secureCookie, trustProxy: deps.trustProxy ?? false, limits: deps.limits ?? defaultLimits() };
+  const devices = { db: deps.db, now, secureCookie, trustProxy: auth.trustProxy, newDevices: auth.limits.newDevices };
 
   app.use('*', async (c, next) => {
     await next();
@@ -67,14 +95,33 @@ export function createApp(deps: AppDeps): Hono {
     }
     await next();
   });
-  api.use('*', bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => c.json({ error: 'payload_too_large' }, 413) }));
+  // Seul l'import de fichier dépasse la limite des corps JSON.
+  const tooLarge = (c: Context) => c.json({ error: 'payload_too_large' }, 413);
+  const jsonLimit = bodyLimit({ maxSize: MAX_BODY_BYTES, onError: tooLarge });
+  const importLimit = bodyLimit({ maxSize: MAX_IMPORT_BYTES, onError: tooLarge });
+  api.use('*', (c, next) => (IMPORT_PATH.test(c.req.path) ? importLimit : jsonLimit)(c, next));
   api.get('/health', (c) => {
     deps.db.prepare('SELECT 1').get();
     return c.json({ ok: true });
   });
+  api.use('*', sessionMiddleware(auth));
+  api.route('/auth', createAuthRoutes(auth));
+  api.route('/push', createPushRoutes({ ...devices, push: deps.push }));
+  const background = deps.background ?? ((task: Promise<void>) => { void task; });
+  api.route('/admin/competitions', createAdminRoutes({ db: deps.db, now, push: deps.push, background }));
+  api.route('/c', createPublicRoutes({ ...devices, push: deps.push }));
 
   app.route('/api', api);
   app.all('/api/*', (c) => c.json({ error: 'not_found' }, 404));
+
+  // Page publique d'une compétition : le slug, secret, est dans l'adresse ; elle n'est jamais transmise en Referer.
+  const publicPage = async (c: Context) => {
+    c.header('Referrer-Policy', 'no-referrer');
+    c.header('Cache-Control', 'no-cache');
+    return c.html(await readFile(join(PUBLIC_DIR, 'index.html'), 'utf8'));
+  };
+  app.get('/c/:slug', publicPage);
+  app.get('/c/:slug/', publicPage);
 
   // Fichiers statiques revalidés à chaque chargement (304 via ETag si inchangés) : sans Cache-Control, le navigateur
   // garde les modules JS selon sa propre heuristique et une mise à jour reste invisible après actualisation.
@@ -83,11 +130,14 @@ export function createApp(deps: AppDeps): Hono {
     if (c.res.ok) c.header('Cache-Control', 'no-cache');
   }, serveStatic({ root: PUBLIC_DIR }));
 
-  app.onError((err, c) => {
+  app.onError((thrown, c) => {
+    // File de calculs scrypt pleine : même réponse qu'une limitation, à retenter tout de suite.
+    const err = thrown instanceof HashBusyError ? new TooManyAttemptsError(1) : thrown;
     if (err instanceof HTTPException) return c.json({ error: err.message }, err.status);
     if (err instanceof AppError) {
       const status = STATUS[err.code] ?? 500;
       if (status >= 500) console.error(err.message);
+      if (err instanceof TooManyAttemptsError) c.header('Retry-After', String(err.retryAfter));
       return c.json({ error: err.code, ...err.details }, status);
     }
     console.error(err);

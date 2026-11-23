@@ -1,0 +1,277 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<CompetitionIndividuelle Version="3.3" Type="I" ID="1" Annee="2026/2027" Arme="E" Sexe="M" Categorie="S" Date="06.12.2026" TitreLong="Circuit exemple - Épée hommes seniors" TitreCourt="CIRCUIT EX" Domaine="N" Federation="FFE" Appel="8:30" Scratch="9:00" Debut="9:30">
+<Tireurs>
+<Tireur ID="1" Nom="DUPONT" Prenom="Jean" Sexe="M" Lateralite="D" Nation="FRA" Club="CLUB EXEMPLE" Licence="100001" DateNaissance="04.01.1991" Classement="2" Points="95.00"/>
+<Tireur ID="2" Nom="MARTIN" Prenom="Rémi" Sexe="M" Lateralite="D" Nation="FRA" Club="CERCLE D&apos;ESCRIME EXEMPLE" Licence="100002" DateNaissance="07.02.1992" Classement="1" Points="90.00"/>
+<Tireur ID="3" Nom="BERNARD" Prenom="Étienne" Sexe="M" Lateralite="D" Nation="FRA" Club="SALLE D&apos;ARMES TEST" Licence="100003" DateNaissance="10.03.1993" Classement="4" Points="85.00"/>
+<Tireur ID="4" Nom="PETIT" Prenom="Loïc" Sexe="M" Lateralite="G" Nation="FRA" Club="CLUB EXEMPLE" Licence="100004" DateNaissance="13.04.1994" Classement="3" Points="80.00"/>
+<Tireur ID="5" Nom="DURAND" Prenom="François" Sexe="M" Lateralite="D" Nation="FRA" Club="CERCLE D&apos;ESCRIME EXEMPLE" Licence="100005" DateNaissance="16.05.1995" Classement="6" Points="75.00"/>
+<Tireur ID="6" Nom="LEROY" Prenom="Joël" Sexe="M" Lateralite="D" Nation="FRA" Club="SALLE D&apos;ARMES TEST" Licence="100006" DateNaissance="19.06.1996" Classement="5" Points="70.00"/>
+<Tireur ID="7" Nom="MOREAU" Prenom="Cédric" Sexe="M" Lateralite="D" Nation="FRA" Club="CLUB EXEMPLE" Licence="100007" DateNaissance="22.07.1997" Classement="7" Points="65.00"/>
+<Tireur ID="8" Nom="SIMON" Prenom="Jérôme" Sexe="M" Lateralite="G" Nation="FRA" Club="CERCLE D&apos;ESCRIME EXEMPLE" Licence="100008" DateNaissance="25.08.1998" Classement="9" Points="60.00"/>
+<Tireur ID="9" Nom="LAURENT" Prenom="Noël" Sexe="M" Lateralite="D" Nation="FRA" Club="SALLE D&apos;ARMES TEST" LicenceNat="FRA200009" DateNaissance="28.09.1999" Classement="8" Points="55.00"/>
+<Tireur ID="10" Nom="D&apos;ALMEIDA" Prenom="Hugo" Sexe="M" Lateralite="D" Nation="FRA" Club="CLUB EXEMPLE" IdOrigine="X-0010" DateNaissance="03.10.2000" Classement="10" Points="50.00"/>
+<Tireur ID="11" Nom="LEFÈVRE" Prenom="Gaël" Sexe="M" Lateralite="D" Nation="FRA" Club="CERCLE D&apos;ESCRIME EXEMPLE" DateNaissance="06.11.2001" Classement="12" Points="45.00"/>
+<Tireur ID="12" Nom="GARNIER" Prenom="Maël" Sexe="M" Lateralite="G" Nation="FRA" Club="SALLE D&apos;ARMES TEST" Licence="" DateNaissance="09.12.2002" Classement="11" Points="40.00"/>
+</Tireurs>
+<Arbitres>
+<Arbitre ID="1" Nom="DUBOIS" Prenom="Marc" Sexe="M" Nation="FRA" Club="CLUB EXEMPLE" Categorie="N"/>
+<Arbitre ID="2" Nom="VASSEUR" Prenom="Sophie" Sexe="F" Nation="FRA" Club="CLUB EXEMPLE" Categorie="N"/>
+<Arbitre ID="3" Nom="FOURNIER" Prenom="Paul" Sexe="M" Nation="FRA" Club="CLUB EXEMPLE" Categorie="N"/>
+<Arbitre ID="4" Nom="GIRARD" Prenom="Claire" Sexe="F" Nation="FRA" Club="CLUB EXEMPLE" Categorie="N"/>
+</Arbitres>
+<Phases>
+<TourDePoules PhaseID="TourPoules1" ID="1" NbDePoules="2" NbQualifiesParIndice="10" ScoreMax="5">
+<Tireur REF="1" RangInitial="1" RangFinal="2" Statut="Q"/>
+<Tireur REF="2" RangInitial="2" RangFinal="1" Statut="Q"/>
+<Tireur REF="3" RangInitial="3" RangFinal="4" Statut="Q"/>
+<Tireur REF="4" RangInitial="4" RangFinal="3" Statut="Q"/>
+<Tireur REF="5" RangInitial="5" RangFinal="6" Statut="Q"/>
+<Tireur REF="6" RangInitial="6" RangFinal="5" Statut="Q"/>
+<Tireur REF="7" RangInitial="7" RangFinal="7" Statut="Q"/>
+<Tireur REF="8" RangInitial="8" RangFinal="8" Statut="Q"/>
+<Tireur REF="9" RangInitial="9" RangFinal="9" Statut="Q"/>
+<Tireur REF="10" RangInitial="10" RangFinal="10" Statut="Q"/>
+<Tireur REF="11" RangInitial="11" RangFinal="12" Statut="N"/>
+<Tireur REF="12" RangInitial="12" RangFinal="11" Statut="N"/>
+<Poule ID="1" Piste="1" Date="06.12.2026" Heure="9:30">
+<Tireur REF="1" NoDansLaPoule="1" NbVictoires="5" NbMatches="5" TD="25" TR="13" RangPoule="1"/>
+<Tireur REF="4" NoDansLaPoule="2" NbVictoires="4" NbMatches="5" TD="24" TR="11" RangPoule="2"/>
+<Tireur REF="5" NoDansLaPoule="3" NbVictoires="3" NbMatches="5" TD="15" TR="10" RangPoule="3"/>
+<Tireur REF="8" NoDansLaPoule="4" NbVictoires="2" NbMatches="5" TD="15" TR="18" RangPoule="4"/>
+<Tireur REF="9" NoDansLaPoule="5" NbVictoires="1" NbMatches="5" TD="12" TR="23" RangPoule="5"/>
+<Tireur REF="12" NoDansLaPoule="6" NbVictoires="0" NbMatches="5" TD="9" TR="25" RangPoule="6"/>
+<Arbitre REF="1" Role="Arbitre"/>
+<Match ID="1">
+<Tireur REF="1" Score="5" Statut="V"/>
+<Tireur REF="4" Score="4" Statut="D"/>
+</Match>
+<Match ID="2">
+<Tireur REF="1" Score="5" Statut="V"/>
+<Tireur REF="5" Score="0" Statut="D"/>
+</Match>
+<Match ID="3">
+<Tireur REF="1" Score="5" Statut="V"/>
+<Tireur REF="8" Score="3" Statut="D"/>
+</Match>
+<Match ID="4">
+<Tireur REF="1" Score="5" Statut="V"/>
+<Tireur REF="9" Score="4" Statut="D"/>
+</Match>
+<Match ID="5">
+<Tireur REF="1" Score="5" Statut="V"/>
+<Tireur REF="12" Score="2" Statut="D"/>
+</Match>
+<Match ID="6">
+<Tireur REF="4" Score="5" Statut="V"/>
+<Tireur REF="5" Score="0" Statut="D"/>
+</Match>
+<Match ID="7">
+<Tireur REF="4" Score="5" Statut="V"/>
+<Tireur REF="8" Score="2" Statut="D"/>
+</Match>
+<Match ID="8">
+<Tireur REF="4" Score="5" Statut="V"/>
+<Tireur REF="9" Score="1" Statut="D"/>
+</Match>
+<Match ID="9">
+<Tireur REF="4" Score="5" Statut="V"/>
+<Tireur REF="12" Score="3" Statut="D"/>
+</Match>
+<Match ID="10">
+<Tireur REF="5" Score="5" Statut="V"/>
+<Tireur REF="8" Score="0" Statut="D"/>
+</Match>
+<Match ID="11">
+<Tireur REF="5" Score="5" Statut="V"/>
+<Tireur REF="9" Score="0" Statut="D"/>
+</Match>
+<Match ID="12">
+<Tireur REF="5" Score="5" Statut="V"/>
+<Tireur REF="12" Score="0" Statut="D"/>
+</Match>
+<Match ID="13">
+<Tireur REF="8" Score="5" Statut="V"/>
+<Tireur REF="9" Score="2" Statut="D"/>
+</Match>
+<Match ID="14">
+<Tireur REF="8" Score="5" Statut="V"/>
+<Tireur REF="12" Score="1" Statut="D"/>
+</Match>
+<Match ID="15">
+<Tireur REF="9" Score="5" Statut="V"/>
+<Tireur REF="12" Score="3" Statut="D"/>
+</Match>
+</Poule>
+<Poule ID="2" Piste="2" Date="06.12.2026" Heure="9:30">
+<Tireur REF="2" NoDansLaPoule="1" NbVictoires="5" NbMatches="5" TD="25" TR="9" RangPoule="1"/>
+<Tireur REF="3" NoDansLaPoule="2" NbVictoires="4" NbMatches="5" TD="21" TR="12" RangPoule="2"/>
+<Tireur REF="6" NoDansLaPoule="3" NbVictoires="3" NbMatches="5" TD="20" TR="13" RangPoule="3"/>
+<Tireur REF="7" NoDansLaPoule="4" NbVictoires="2" NbMatches="5" TD="17" TR="17" RangPoule="4"/>
+<Tireur REF="10" NoDansLaPoule="5" NbVictoires="1" NbMatches="5" TD="5" TR="20" RangPoule="5"/>
+<Tireur REF="11" NoDansLaPoule="6" NbVictoires="0" NbMatches="5" TD="8" TR="25" RangPoule="6"/>
+<Arbitre REF="3" Role="Arbitre"/>
+<Match ID="1">
+<Tireur REF="2" Score="5" Statut="V"/>
+<Tireur REF="3" Score="1" Statut="D"/>
+</Match>
+<Match ID="2">
+<Tireur REF="2" Score="5" Statut="V"/>
+<Tireur REF="6" Score="2" Statut="D"/>
+</Match>
+<Match ID="3">
+<Tireur REF="2" Score="5" Statut="V"/>
+<Tireur REF="7" Score="4" Statut="D"/>
+</Match>
+<Match ID="4">
+<Tireur REF="2" Score="5" Statut="V"/>
+<Tireur REF="10" Score="0" Statut="D"/>
+</Match>
+<Match ID="5">
+<Tireur REF="2" Score="5" Statut="V"/>
+<Tireur REF="11" Score="2" Statut="D"/>
+</Match>
+<Match ID="6">
+<Tireur REF="3" Score="5" Statut="V"/>
+<Tireur REF="6" Score="3" Statut="D"/>
+</Match>
+<Match ID="7">
+<Tireur REF="3" Score="5" Statut="V"/>
+<Tireur REF="7" Score="1" Statut="D"/>
+</Match>
+<Match ID="8">
+<Tireur REF="3" Score="5" Statut="V"/>
+<Tireur REF="10" Score="0" Statut="D"/>
+</Match>
+<Match ID="9">
+<Tireur REF="3" Score="5" Statut="V"/>
+<Tireur REF="11" Score="3" Statut="D"/>
+</Match>
+<Match ID="10">
+<Tireur REF="6" Score="5" Statut="V"/>
+<Tireur REF="7" Score="2" Statut="D"/>
+</Match>
+<Match ID="11">
+<Tireur REF="6" Score="5" Statut="V"/>
+<Tireur REF="10" Score="0" Statut="D"/>
+</Match>
+<Match ID="12">
+<Tireur REF="6" Score="5" Statut="V"/>
+<Tireur REF="11" Score="1" Statut="D"/>
+</Match>
+<Match ID="13">
+<Tireur REF="7" Score="5" Statut="V"/>
+<Tireur REF="10" Score="0" Statut="D"/>
+</Match>
+<Match ID="14">
+<Tireur REF="7" Score="5" Statut="V"/>
+<Tireur REF="11" Score="2" Statut="D"/>
+</Match>
+<Match ID="15">
+<Tireur REF="10" Score="5" Statut="V"/>
+<Tireur REF="11" Score="0" Statut="D"/>
+</Match>
+</Poule>
+</TourDePoules>
+<PhaseDeTableaux PhaseID="PhaseTableaux1" ID="2" ScoreMax="15">
+<Tireur REF="2" RangInitial="1" RangFinal="1"/>
+<Tireur REF="1" RangInitial="2" RangFinal="2"/>
+<Tireur REF="4" RangInitial="3" RangFinal="3"/>
+<Tireur REF="3" RangInitial="4" RangFinal="4"/>
+<Tireur REF="6" RangInitial="5" RangFinal="5"/>
+<Tireur REF="5" RangInitial="6" RangFinal="6"/>
+<Tireur REF="7" RangInitial="7" RangFinal="7"/>
+<Tireur REF="8" RangInitial="8" RangFinal="9"/>
+<Tireur REF="9" RangInitial="9" RangFinal="8"/>
+<Tireur REF="10" RangInitial="10" RangFinal="10"/>
+<SuiteDeTableaux ID="A" Titre="Tableau principal" NbDeTableaux="4">
+<Tableau ID="A16" Taille="16">
+<Match ID="1">
+<Tireur REF="2"/>
+<Tireur/>
+</Match>
+<Match ID="2" Date="06.12.2026" Heure="13:00" Piste="2">
+<Tireur REF="8" Score="11" Statut="D"/>
+<Tireur REF="9" Score="15" Statut="V"/>
+<Arbitre REF="3" Role="Arbitre"/>
+</Match>
+<Match ID="3">
+<Tireur REF="6"/>
+<Tireur/>
+</Match>
+<Match ID="4">
+<Tireur REF="3"/>
+<Tireur/>
+</Match>
+<Match ID="5">
+<Tireur REF="4"/>
+<Tireur/>
+</Match>
+<Match ID="6">
+<Tireur REF="5"/>
+<Tireur/>
+</Match>
+<Match ID="7" Date="06.12.2026" Heure="13:00" Piste="3">
+<Tireur REF="7" Score="15" Statut="V"/>
+<Tireur REF="10" Score="11" Statut="D"/>
+<Arbitre REF="4" Role="Arbitre"/>
+</Match>
+<Match ID="8">
+<Tireur REF="1"/>
+<Tireur/>
+</Match>
+</Tableau>
+<Tableau ID="A8" Taille="8">
+<Match ID="1" Date="06.12.2026" Heure="14:00" Piste="1">
+<Tireur REF="2" Score="15" Statut="V"/>
+<Tireur REF="9" Score="12" Statut="D"/>
+<Arbitre REF="2" Role="Arbitre"/>
+</Match>
+<Match ID="2" Date="06.12.2026" Heure="14:00" Piste="2">
+<Tireur REF="6" Score="10" Statut="D"/>
+<Tireur REF="3" Score="15" Statut="V"/>
+<Arbitre REF="3" Role="Arbitre"/>
+</Match>
+<Match ID="3" Date="06.12.2026" Heure="14:00" Piste="3">
+<Tireur REF="4" Score="15" Statut="V"/>
+<Tireur REF="5" Score="10" Statut="D"/>
+<Arbitre REF="4" Role="Arbitre"/>
+</Match>
+<Match ID="4" Date="06.12.2026" Heure="14:00" Piste="4">
+<Tireur REF="7" Score="9" Statut="D"/>
+<Tireur REF="1" Score="15" Statut="V"/>
+<Arbitre REF="1" Role="Arbitre"/>
+</Match>
+</Tableau>
+<Tableau ID="A4" Taille="4">
+<Match ID="1" Date="06.12.2026" Heure="15:00" Piste="1">
+<Tireur REF="2" Score="15" Statut="V"/>
+<Tireur REF="3" Score="13" Statut="D"/>
+<Arbitre REF="2" Role="Arbitre"/>
+</Match>
+<Match ID="2" Date="06.12.2026" Heure="15:00" Piste="2">
+<Tireur REF="4" Score="13" Statut="D"/>
+<Tireur REF="1" Score="15" Statut="V"/>
+<Arbitre REF="3" Role="Arbitre"/>
+</Match>
+</Tableau>
+<Tableau ID="A2" Taille="2">
+<Match ID="1" Date="06.12.2026" Heure="16:00" Piste="1">
+<Tireur REF="2" Score="15" Statut="V"/>
+<Tireur REF="1" Score="11" Statut="D"/>
+<Arbitre REF="2" Role="Arbitre"/>
+</Match>
+</Tableau>
+</SuiteDeTableaux>
+<SuiteDeTableaux ID="B" Titre="Places 3-4" NbDeTableaux="1">
+<Tableau ID="B2" Taille="2">
+<Match ID="1" Date="06.12.2026" Heure="15:45" Piste="2">
+<Tireur REF="3" Score="8" Statut="D"/>
+<Tireur REF="4" Score="15" Statut="V"/>
+<Arbitre REF="2" Role="Arbitre"/>
+</Match>
+</Tableau>
+</SuiteDeTableaux>
+</PhaseDeTableaux>
+</Phases>
+</CompetitionIndividuelle>

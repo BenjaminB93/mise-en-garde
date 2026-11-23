@@ -13,3 +13,6 @@ node_modules/
 
 # Notes de travail locales (environnement perso)
 CLAUDE.md
+
+# Fichiers de compétition réels (données personnelles) : jamais commités
+fichiers-reels/

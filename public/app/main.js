@@ -1,10 +1,11 @@
 // @ts-check
-// Démarrage : monte l'appli dans #app.
+// Démarrage : /c/<slug> → page publique d'une compétition, sinon espace organisateur. Enregistre le service worker (notifications).
 import { html, render } from '../vendor/htm-preact-3.1.1.js';
-
-function App() {
-  return html`<main class="screen"><h1 class="h1">Mise en garde</h1></main>`;
-}
+import { AdminApp } from './admin.js';
+import { PublicPage, slugFromPath } from './public.js';
+import { registerWorker } from './push.js';
 
 const root = document.getElementById('app');
-if (root) render(html`<${App} />`, root);
+const slug = slugFromPath(location.pathname);
+if (root) render(slug === null ? html`<${AdminApp} />` : html`<${PublicPage} slug=${slug} />`, root);
+registerWorker();

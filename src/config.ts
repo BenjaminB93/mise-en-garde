@@ -7,7 +7,11 @@ export type Config = {
   dbPath: string;
   siteUrl: string;     // origine publique, sans « / » final (liens envoyés, contrôle d'Origin)
   trustProxy: boolean; // derrière le reverse proxy : adresse du client lue dans X-Forwarded-For
+  vapid: Vapid | null; // null : notifications désactivées
 };
+
+// Clés VAPID (base64url, générées par npm run vapid-keys) ; subject : contact transmis aux services push.
+export type Vapid = { publicKey: string; privateKey: string; subject: string };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const mode = env.NODE_ENV === 'production' || env.NODE_ENV === 'test' ? env.NODE_ENV : 'development';
@@ -29,5 +33,20 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     dbPath: env.DB_PATH || 'data/app.sqlite',
     siteUrl: site.origin,
     trustProxy: env.TRUST_PROXY === '1',
+    vapid: loadVapid(env, site),
   };
+}
+
+function loadVapid(env: NodeJS.ProcessEnv, site: URL): Vapid | null {
+  const pub = env.VAPID_PUBLIC_KEY || undefined;
+  const priv = env.VAPID_PRIVATE_KEY || undefined;
+  const subject = env.VAPID_SUBJECT || undefined;
+  if (!pub && !priv) return null;
+  if (!pub || !priv) throw new Error('VAPID_PUBLIC_KEY et VAPID_PRIVATE_KEY vont ensemble (npm run vapid-keys)');
+  if (!/^[A-Za-z0-9_-]{87}$/.test(pub)) throw new Error('VAPID_PUBLIC_KEY invalide');
+  if (!/^[A-Za-z0-9_-]{43}$/.test(priv)) throw new Error('VAPID_PRIVATE_KEY invalide');
+  // Les services push exigent une adresse https: ou mailto: ; le site lui-même convient en https.
+  const sub = subject ?? (site.protocol === 'https:' ? site.origin : 'mailto:notifications@localhost.invalid');
+  if (!sub.startsWith('https://') && !sub.startsWith('mailto:')) throw new Error(`VAPID_SUBJECT doit commencer par https:// ou mailto: : ${sub}`);
+  return { publicKey: pub, privateKey: priv, subject: sub };
 }

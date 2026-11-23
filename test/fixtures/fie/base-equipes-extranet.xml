@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<BaseCompetitionParEquipes Version="3.3" Type="E" ID="9" Annee="2026/2027" Arme="S" Sexe="M" Categorie="S" Date="20.12.2026" Domaine="N" Federation="FFE">
+<Equipes/>
+<Tireurs>
+<Tireur ID="1" Nom="DUPONT" Prenom="Jean" Sexe="M" Nation="FRA" Club="CLUB EXEMPLE" Licence="400001" Equipe="CLUB EXEMPLE" Classement="1"/>
+<Tireur ID="2" Nom="MARTIN" Prenom="Rémi" Sexe="M" Nation="FRA" Club="CLUB EXEMPLE" Licence="400002" Equipe="CLUB EXEMPLE" Classement="2"/>
+<Tireur ID="3" Nom="BERNARD" Prenom="Étienne" Sexe="M" Nation="FRA" Club="CLUB EXEMPLE" Licence="400003" Equipe=" club  exemple " Classement="3"/>
+<Tireur ID="4" Nom="PETIT" Prenom="Loïc" Sexe="M" Nation="FRA" Club="CERCLE D&apos;ESCRIME EXEMPLE" Licence="400004" Equipe="CERCLE D&apos;ESCRIME EXEMPLE" Classement="4"/>
+<Tireur ID="5" Nom="DURAND" Prenom="François" Sexe="M" Nation="FRA" Club="CERCLE D&apos;ESCRIME EXEMPLE" Licence="400005" Equipe="CERCLE D&apos;ESCRIME EXEMPLE" Classement="5"/>
+<Tireur ID="6" Nom="LEROY" Prenom="Joël" Sexe="M" Nation="FRA" Club="CERCLE D&apos;ESCRIME EXEMPLE" Licence="400006" Equipe="CERCLE D&apos;ESCRIME EXEMPLE" Classement="6"/>
+<Tireur ID="7" Nom="MOREAU" Prenom="Cédric" Sexe="M" Nation="FRA" Club="ÉQUIPE DÉMO" Licence="400007" Equipe="ÉQUIPE DÉMO" Classement="7"/>
+<Tireur ID="8" Nom="SIMON" Prenom="Jérôme" Sexe="M" Nation="FRA" Club="ÉQUIPE DÉMO" Licence="400008" Equipe="ÉQUIPE DÉMO" Classement="8"/>
+</Tireurs>
+<Arbitres>
+<Arbitre ID="1" Nom="DUBOIS" Prenom="Marc" Sexe="M" Nation="FRA" Club="CLUB EXEMPLE" Categorie="N"/>
+<Arbitre ID="2" Nom="VASSEUR" Prenom="Sophie" Sexe="F" Nation="FRA" Club="CLUB EXEMPLE" Categorie="N"/>
+<Arbitre ID="3" Nom="FOURNIER" Prenom="Paul" Sexe="M" Nation="FRA" Club="CLUB EXEMPLE" Categorie="N"/>
+<Arbitre ID="4" Nom="GIRARD" Prenom="Claire" Sexe="F" Nation="FRA" Club="CLUB EXEMPLE" Categorie="N"/>
+</Arbitres>
+</BaseCompetitionParEquipes>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<!DOCTYPE BaseCompetitionIndividuelle>
+<BaseCompetitionIndividuelle Version="3.3" Type="I" ID="1" Annee="2026/2027" Arme="E" Sexe="M" Categorie="S" Date="06.12.2026" TitreCourt="CIRCUIT EX" Domaine="N" Federation="FFE" Appel="8:30" Scratch="9:00" Debut="9:30">
+<Tireurs>
+<Tireur ID="1" Nom="DUPONT" Prenom="Jean" Sexe="M" Lateralite="D" Nation="FRA" Club="CLUB EXEMPLE" Licence="100001" DateNaissance="04.01.1991" Classement="1" Points="95.00"/>
+<Tireur ID="2" Nom="MARTIN" Prenom="Rémi" Sexe="M" Lateralite="D" Nation="FRA" Club="CERCLE D&apos;ESCRIME EXEMPLE" Licence="100002" DateNaissance="07.02.1992" Classement="2" Points="90.00"/>
+<Tireur ID="3" Nom="BERNARD" Prenom="&#201;tienne" Sexe="M" Lateralite="D" Nation="FRA" Club="SALLE D&apos;ARMES TEST" Licence="100003" DateNaissance="10.03.1993" Classement="3" Points="85.00"/>
+<Tireur ID="4" Nom="PETIT" Prenom="Loïc" Sexe="M" Lateralite="G" Nation="FRA" Club="CLUB EXEMPLE" Licence="100004" DateNaissance="13.04.1994" Classement="4" Points="80.00"/>
+<Tireur ID="5" Nom="DURAND" Prenom="François" Sexe="M" Lateralite="D" Nation="FRA" Club="CERCLE D&apos;ESCRIME EXEMPLE" Licence="100005" DateNaissance="16.05.1995" Classement="5" Points="75.00"/>
+<Tireur ID="6" Nom="LEROY" Prenom="Joël" Sexe="M" Lateralite="D" Nation="FRA" Club="SALLE D&apos;ARMES TEST" Licence="100006" DateNaissance="19.06.1996" Classement="6" Points="70.00"/>
+<Tireur ID="7" Nom="MOREAU" Prenom="Cédric" Sexe="M" Lateralite="D" Nation="FRA" Club="CLUB EXEMPLE" Licence="100007" DateNaissance="22.07.1997" Classement="7" Points="65.00"/>
+<Tireur ID="8" Nom="SIMON" Prenom="Jérôme" Sexe="M" Lateralite="G" Nation="FRA" Club="CERCLE D&apos;ESCRIME EXEMPLE" Licence="100008" DateNaissance="25.08.1998" Classement="8" Points="60.00"/>
+<Tireur ID="9" Nom="LAURENT" Prenom="Noël" Sexe="M" Lateralite="D" Nation="FRA" Club="SALLE D&apos;ARMES TEST" LicenceNat="FRA200009" DateNaissance="28.09.1999" Classement="9" Points="55.00"/>
+<Tireur ID="10" Nom="D&apos;ALMEIDA" Prenom="Hugo" Sexe="M" Lateralite="D" Nation="FRA" Club="CLUB EXEMPLE" IdOrigine="X-0010" DateNaissance="03.10.2000" Classement="10" Points="50.00"/>
+<Tireur ID="11" Nom="LEFÈVRE" Prenom="Gaël" Sexe="M" Lateralite="D" Nation="FRA" Club="CERCLE D&apos;ESCRIME EXEMPLE" DateNaissance="06.11.2001" Classement="11" Points="45.00"/>
+<Tireur ID="12" Nom="GARNIER" Prenom="Maël" Sexe="M" Lateralite="G" Nation="FRA" Club="SALLE D&apos;ARMES TEST" Licence="" DateNaissance="09.12.2002" Classement="12" Points="40.00"/>
+</Tireurs>
+<Arbitres>
+<Arbitre ID="1" Nom="DUBOIS" Prenom="Marc" Sexe="M" Nation="FRA" Club="CLUB EXEMPLE" Categorie="N"/>
+<Arbitre ID="2" Nom="VASSEUR" Prenom="Sophie" Sexe="F" Nation="FRA" Club="CLUB EXEMPLE" Categorie="N"/>
+<Arbitre ID="3" Nom="FOURNIER" Prenom="Paul" Sexe="M" Nation="FRA" Club="CLUB EXEMPLE" Categorie="N"/>
+<Arbitre ID="4" Nom="GIRARD" Prenom="Claire" Sexe="F" Nation="FRA" Club="CLUB EXEMPLE" Categorie="N"/>
+</Arbitres>
+</BaseCompetitionIndividuelle>

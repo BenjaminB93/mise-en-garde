@@ -15,14 +15,19 @@
     "dev": "node --env-file-if-exists=.env --watch src/server.ts",
     "start": "node src/server.ts",
     "test": "node --test \"test/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.front.json"
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.front.json",
+    "create-admin": "node --env-file-if-exists=.env src/cli/create-admin.ts",
+    "vapid-keys": "node src/cli/vapid-keys.ts"
   },
   "dependencies": {
     "@hono/node-server": "2.1.8",
-    "hono": "4.13.18"
+    "fast-xml-parser": "5.12.0",
+    "hono": "4.13.18",
+    "web-push": "3.6.7"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
+    "@types/web-push": "3.6.4",
     "typescript": "7.0.2"
   }
 }

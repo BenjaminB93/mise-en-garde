@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CompetitionParEquipes Version="3.3" Type="E" ID="7" Annee="2026/2027" Arme="F" Sexe="F" Categorie="S" Date="13.12.2026" TitreLong="Coupe exemple - Fleuret dames par équipes" Domaine="N" Federation="FFE">
+<Equipes>
+<Equipe ID="1" Nom="CLUB EXEMPLE" Club="CLUB EXEMPLE" Nation="FRA" Classement="1">
+<Tireur ID="1" Nom="DUPONT" Prenom="Claire" Sexe="F" Lateralite="D" Nation="FRA" Club="CLUB EXEMPLE" Licence="300001" DateNaissance="01.03.1990"/>
+<Tireur ID="2" Nom="MARTIN" Prenom="Léa" Sexe="F" Lateralite="D" Nation="FRA" Club="CLUB EXEMPLE" Licence="300002" DateNaissance="02.03.1991"/>
+<Tireur ID="3" Nom="BERNARD" Prenom="Chloé" Sexe="F" Lateralite="D" Nation="FRA" Club="CLUB EXEMPLE" Licence="300003" DateNaissance="03.03.1992"/>
+</Equipe>
+<Equipe ID="2" Nom="CERCLE D&apos;ESCRIME EXEMPLE" Club="CERCLE D&apos;ESCRIME EXEMPLE" Nation="FRA" Classement="2">
+<Tireur ID="4" Nom="PETIT" Prenom="Inès" Sexe="F" Lateralite="D" Nation="FRA" Club="CERCLE D&apos;ESCRIME EXEMPLE" Licence="300004" DateNaissance="04.03.1993"/>
+<Tireur ID="5" Nom="DURAND" Prenom="Zoé" Sexe="F" Lateralite="D" Nation="FRA" Club="CERCLE D&apos;ESCRIME EXEMPLE" Licence="300005" DateNaissance="05.03.1994"/>
+<Tireur ID="6" Nom="LEROY" Prenom="Maëlle" Sexe="F" Lateralite="D" Nation="FRA" Club="CERCLE D&apos;ESCRIME EXEMPLE" Licence="300006" DateNaissance="06.03.1995"/>
+</Equipe>
+<Equipe ID="3" Nom="SALLE D&apos;ARMES TEST" Club="SALLE D&apos;ARMES TEST" Nation="FRA" Classement="3">
+<Tireur ID="7" Nom="MOREAU" Prenom="Anaïs" Sexe="F" Lateralite="D" Nation="FRA" Club="SALLE D&apos;ARMES TEST" Licence="300007" DateNaissance="07.03.1996"/>
+<Tireur ID="8" Nom="SIMON" Prenom="Hélène" Sexe="F" Lateralite="D" Nation="FRA" Club="SALLE D&apos;ARMES TEST" Licence="300008" DateNaissance="08.03.1997"/>
+<Tireur ID="9" Nom="LAURENT" Prenom="Noémie" Sexe="F" Lateralite="D" Nation="FRA" Club="SALLE D&apos;ARMES TEST" Licence="300009" DateNaissance="09.03.1998"/>
+</Equipe>
+<Equipe ID="4" Nom="ÉQUIPE DÉMO" Club="CLUB DÉMO" Nation="FRA" Classement="4">
+<Tireur ID="10" Nom="ROUSSEAU" Prenom="Élodie" Sexe="F" Lateralite="D" Nation="FRA" Club="CLUB DÉMO" Licence="300010" DateNaissance="01.03.1999"/>
+<Tireur ID="11" Nom="VINCENT" Prenom="Agnès" Sexe="F" Lateralite="D" Nation="FRA" Club="CLUB DÉMO" Licence="300011" DateNaissance="02.03.1990"/>
+<Tireur ID="12" Nom="MULLER" Prenom="Sarah" Sexe="F" Lateralite="D" Nation="FRA" Club="CLUB DÉMO" Licence="300012" DateNaissance="03.03.1991"/>
+</Equipe>
+</Equipes>
+<Arbitres>
+<Arbitre ID="1" Nom="DUBOIS" Prenom="Marc" Sexe="M" Nation="FRA" Club="CLUB EXEMPLE" Categorie="N"/>
+<Arbitre ID="2" Nom="VASSEUR" Prenom="Sophie" Sexe="F" Nation="FRA" Club="CLUB EXEMPLE" Categorie="N"/>
+<Arbitre ID="3" Nom="FOURNIER" Prenom="Paul" Sexe="M" Nation="FRA" Club="CLUB EXEMPLE" Categorie="N"/>
+<Arbitre ID="4" Nom="GIRARD" Prenom="Claire" Sexe="F" Nation="FRA" Club="CLUB EXEMPLE" Categorie="N"/>
+</Arbitres>
+<Phases>
+<PhaseDeTableaux PhaseID="PhaseTableaux1" ID="1" ScoreMax="45">
+<Equipe REF="1" RangInitial="1"/>
+<Equipe REF="2" RangInitial="2"/>
+<Equipe REF="3" RangInitial="3"/>
+<Equipe REF="4" RangInitial="4"/>
+<SuiteDeTableaux ID="A" Titre="Tableau principal">
+<Tableau ID="A4" Taille="4">
+<Match ID="1" Date="13.12.2026" Heure="13:30" Piste="1">
+<Equipe REF="1" Score="45" Statut="V"/>
+<Equipe REF="4" Score="38" Statut="D"/>
+<Arbitre REF="1" Role="Arbitre"/>
+<Assaut ID="1">
+<Tireur REF="3" Score="5"/>
+<Tireur REF="10" Score="4"/>
+</Assaut>
+<Assaut ID="2">
+<Tireur REF="1" Score="10"/>
+<Tireur REF="11" Score="8"/>
+</Assaut>
+<Assaut ID="3">
+<Tireur REF="2" Score="15"/>
+<Tireur REF="12" Score="13"/>
+</Assaut>
+<Assaut ID="4">
+<Tireur REF="1" Score="20"/>
+<Tireur REF="10" Score="17"/>
+</Assaut>
+<Assaut ID="5">
+<Tireur REF="3" Score="25"/>
+<Tireur REF="11" Score="21"/>
+</Assaut>
+<Assaut ID="6">
+<Tireur REF="2" Score="30"/>
+<Tireur REF="10" Score="25"/>
+</Assaut>
+<Assaut ID="7">
+<Tireur REF="1" Score="35"/>
+<Tireur REF="12" Score="30"/>
+</Assaut>
+<Assaut ID="8">
+<Tireur REF="3" Score="40"/>
+<Tireur REF="12" Score="34"/>
+</Assaut>
+<Assaut ID="9">
+<Tireur REF="2" Score="45"/>
+<Tireur REF="11" Score="38"/>
+</Assaut>
+</Match>
+<Match ID="2" Date="13.12.2026" Heure="13:30" Piste="2">
+<Equipe REF="2" Score="41" Statut="D"/>
+<Equipe REF="3" Score="45" Statut="V"/>
+<Arbitre REF="2" Role="Arbitre"/>
+<Assaut ID="1">
+<Tireur REF="6" Score="5"/>
+<Tireur REF="7" Score="5"/>
+</Assaut>
+<Assaut ID="2">
+<Tireur REF="4" Score="9"/>
+<Tireur REF="8" Score="10"/>
+</Assaut>
+<Assaut ID="3">
+<Tireur REF="5" Score="14"/>
+<Tireur REF="9" Score="15"/>
+</Assaut>
+<Assaut ID="4">
+<Tireur REF="4" Score="18"/>
+<Tireur REF="7" Score="20"/>
+</Assaut>
+<Assaut ID="5">
+<Tireur REF="6" Score="23"/>
+<Tireur REF="8" Score="25"/>
+</Assaut>
+<Assaut ID="6">
+<Tireur REF="5" Score="27"/>
+<Tireur REF="7" Score="30"/>
+</Assaut>
+<Assaut ID="7">
+<Tireur REF="4" Score="32"/>
+<Tireur REF="9" Score="35"/>
+</Assaut>
+<Assaut ID="8">
+<Tireur REF="6" Score="36"/>
+<Tireur REF="9" Score="40"/>
+</Assaut>
+<Assaut ID="9">
+<Tireur REF="5" Score="41"/>
+<Tireur REF="8" Score="45"/>
+</Assaut>
+</Match>
+</Tableau>
+<Tableau ID="A2" Taille="2">
+<Match ID="1" Date="13.12.2026" Heure="15:00" Piste="1">
+<Equipe REF="1"/>
+<Equipe REF="3"/>
+</Match>
+</Tableau>
+</SuiteDeTableaux>
+</PhaseDeTableaux>
+</Phases>
+</CompetitionParEquipes>

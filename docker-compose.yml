@@ -32,6 +32,10 @@ services:
     security_opt:
       - no-new-privileges:true
     mem_limit: 256m
+    # Résolveurs publics : le filtre de sortie du serveur bloque le résolveur de la box ; l'envoi des notifications push en a besoin.
+    dns:
+      - 9.9.9.9
+      - 1.1.1.1
     networks:
       - edge
     logging: *logging
