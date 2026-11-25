@@ -1,6 +1,11 @@
 # Mise en garde
 
-Suivi de compétitions d'escrime : l'organisateur importe le fichier XML de la compétition (format FIE, exporté par Engarde, BellePoule, FencingTime…) et le réimporte au fil des tours ; les spectateurs ouvrent le lien public, choisissent les tireurs, équipes ou clubs qu'ils suivent et reçoivent une notification (Web Push) à chaque poule, match annoncé, résultat et classement. Pas de compte spectateur.
+Suivi de compétitions d'escrime, sans compte spectateur.
+
+- L'organisateur dépose un ou plusieurs fichiers au format FIE (Engarde `.xml`, BellePoule `.cotcot`, FencingTime…), sans rien créer avant, et les redépose au fil des tours. Chaque fichier crée ou met à jour son épreuve (une arme, un sexe, une catégorie).
+- Les épreuves d'un même organisateur, à 5 jours au plus les unes des autres, sont regroupées en une compétition. L'organisateur peut déplacer une épreuve à la main ; elle n'est alors plus jamais regroupée automatiquement.
+- Deux liens publics : `/c/<slug>` montre toute la compétition (pour les coachs et les arbitres), `/e/<slug>` une seule épreuve (pour un tireur et ses proches). Les suivis valent pour toute la compétition, quel que soit le lien utilisé.
+- Les spectateurs suivent des tireurs, des équipes, des clubs ou des arbitres. Ils reçoivent une notification (Web Push) pour : la poule (piste, heure), la poule terminée (victoires et défaites), le classement après les poules, un match de tableau annoncé avec piste ou heure, un résultat, le classement final, et chaque affectation d'un arbitre suivi. Suivre un club n'inclut pas ses arbitres.
 
 Node 26 (TypeScript exécuté tel quel, sans build), Hono, SQLite (`node:sqlite`), front statique dans `public/` (Preact + htm, sans build).
 

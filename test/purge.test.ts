@@ -9,18 +9,24 @@ const DAY = 86_400_000;
 const NOW = new Date('2026-12-31T12:00:00.000Z');
 const ago = (days: number) => new Date(NOW.getTime() - days * DAY).toISOString();
 
-test('purge : suivis des compétitions clôturées depuis 7 jours, appareils sans suivi inactifs depuis 30 jours, sessions expirées', () => {
+test('purge : suivis des compétitions dont toutes les épreuves sont clôturées depuis 7 jours, appareils sans suivi inactifs depuis 30 jours, sessions expirées', () => {
   const db = testDb();
   const owner = addUser(db, 'orga');
-  const comp = (slug: string, closedAt: string | null) => Number((db.prepare(`INSERT INTO competitions (owner_id, slug, salt, title, closed_at, created_at)
-    VALUES (?, ?, 'aa', 't', ?, ?) RETURNING id`).get(owner, slug, closedAt, ago(60)) as { id: number }).id);
+  // Compétition (meet) et ses épreuves, chacune clôturée à la date donnée ou ouverte (null).
+  const comp = (slug: string, ...closedAt: (string | null)[]) => {
+    const meet = Number((db.prepare(`INSERT INTO meets (owner_id, slug, salt, title, title_key, created_at) VALUES (?, ?, 'aa', 't', 't', ?) RETURNING id`)
+      .get(owner, slug, ago(60)) as { id: number }).id);
+    closedAt.forEach((c, i) => db.prepare(`INSERT INTO competitions (owner_id, meet_id, slug, title, identity_key, snapshot, imported_at, closed_at, created_at)
+      VALUES (?, ?, ?, 't', ?, '{}', ?, ?, ?)`).run(owner, meet, `${slug}-${i}`, `${slug}-${i}`, ago(60), c, ago(60)));
+    return meet;
+  };
   const device = (hash: string, seen: string) => db.prepare('INSERT INTO devices (token_hash, created_at, last_seen_at) VALUES (?, ?, ?)').run(hash, ago(90), seen);
-  const follow = (hash: string, competition: number) =>
-    db.prepare(`INSERT INTO follows (device_hash, competition_id, kind, value, created_at) VALUES (?, ?, 'club', 'CLUB EXEMPLE', ?)`).run(hash, competition, ago(40));
+  const follow = (hash: string, meet: number) =>
+    db.prepare(`INSERT INTO follows (device_hash, meet_id, kind, value, created_at) VALUES (?, ?, 'club', 'CLUB EXEMPLE', ?)`).run(hash, meet, ago(40));
 
-  const old = comp('ancienne', ago(8));
-  const recent = comp('recente', ago(6));
-  const open = comp('ouverte', null);
+  const old = comp('ancienne', ago(8), ago(9));
+  const recent = comp('recente', ago(8), ago(6));
+  const open = comp('ouverte', ago(30), null);
   device('suit-ancienne', ago(40));
   device('suit-recente', ago(40));
   device('suit-ouverte', ago(1));

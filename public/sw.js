@@ -1,5 +1,5 @@
 // Service worker : notifications push uniquement. Aucun cache : l'appli reste servie par le réseau.
-// Contenu reçu (src/domain/notifications.ts) : { title, body, tag, open } ; open = page à ouvrir (/c/<slug>) ou null (test).
+// Contenu reçu (src/domain/notifications.ts) : { title, body, tag, open } ; open = page de l'épreuve à ouvrir (/e/<slug>) ou null (test).
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));

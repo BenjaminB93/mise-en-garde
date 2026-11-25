@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE CompetitionIndividuelle>
+<!--
+           By BellePoule (V5.7)
+
+   http://betton.escrime.free.fr/index.php/bellepoule
+-->
+<CompetitionIndividuelle Couleur="#83a67f" Championnat="FFE" ID="900003" NetID="a0000001" Annee="2025" Arme="E" Sexe="M" Organisateur="Club Organisateur Épée" Categorie="M13" Niveau="L" Date="25.05.2025" Appel="12:00" Scratch="12:00" Debut="12:00" TitreLong="Championnat départemental exemple" URLorganisateur="" ScoreAleatoire="0" TailleMinimaleEquipe="3" ClassementDefautEquipe="9999" ClassementManuel="0" Lieu="Gymnase Exemple" Label="">
+ <Tireurs>
+  <Tireur ID="900101" Nom="ALPHA" Prenom="Élodie" DateNaissance="01.01.2013" Sexe="M" Nation="FRA" Region="REGION EXEMPLE" Ligue="LIGUE EXEMPLE" Club="CLUB EXEMPLE A" Licence="900101" Ranking="0" Exporte="0" Statut="F" Points="" Lateralite="D" Departement="099"/>
+  <Tireur ID="900102" Nom="BRAVO" Prenom="Gaël" DateNaissance="01.01.2013" Sexe="M" Nation="FRA" Region="REGION EXEMPLE" Ligue="LIGUE EXEMPLE" Club="CLUB EXEMPLE A" Licence="900102" Ranking="0" Exporte="0" Statut="F" Points="" Lateralite="D" Departement="099"/>
+  <Tireur ID="900103" Nom="CHARLIE" Prenom="Jérôme" DateNaissance="01.01.2013" Sexe="M" Nation="FRA" Region="REGION EXEMPLE" Ligue="LIGUE EXEMPLE" Club="CLUB EXEMPLE A" Licence="900103" Ranking="0" Exporte="0" Statut="F" Points="" Lateralite="D" Departement="099"/>
+  <Tireur ID="900104" Nom="DELTA" Prenom="Anaïs" DateNaissance="01.01.2013" Sexe="M" Nation="FRA" Region="REGION EXEMPLE" Ligue="LIGUE EXEMPLE" Club="CLUB EXEMPLE B" Licence="900104" Ranking="0" Exporte="0" Statut="F" Points="" Lateralite="D" Departement="099"/>
+  <Tireur ID="900105" Nom="ECHO" Prenom="Zoé" DateNaissance="01.01.2013" Sexe="M" Nation="FRA" Region="REGION EXEMPLE" Ligue="LIGUE EXEMPLE" Club="CLUB EXEMPLE C" Licence="900105" Ranking="0" Exporte="0" Statut="F" Points="" Lateralite="D" Departement="099"/>
+  <Tireur ID="900106" Nom="FOXTROT" Prenom="Loïc" DateNaissance="01.01.2013" Sexe="M" Nation="FRA" Region="REGION EXEMPLE" Ligue="LIGUE EXEMPLE" Club="CLUB EXEMPLE D" Licence="900106" Ranking="0" Exporte="0" Statut="F" Points="" Lateralite="D" Departement="099"/>
+  <Tireur ID="900107" Nom="GOLF" Prenom="Maël" DateNaissance="01.01.2013" Sexe="M" Nation="FRA" Region="REGION EXEMPLE" Ligue="LIGUE EXEMPLE" Club="CLUB EXEMPLE E" Licence="900107" Ranking="0" Exporte="0" Statut="F" Points="" Lateralite="D" Departement="099"/>
+  <Tireur ID="900108" Nom="HOTEL" Prenom="Inès" DateNaissance="01.01.2013" Sexe="M" Nation="FRA" Region="REGION EXEMPLE" Ligue="LIGUE EXEMPLE" Club="CLUB EXEMPLE E" Licence="900108" Ranking="0" Exporte="0" Statut="F" Points="" Lateralite="D" Departement="099"/>
+ </Tireurs>
+ <Equipes/>
+ <Arbitres>
+  <Arbitre ID="900109" Nom="INDIA" Prenom="Chloé" DateNaissance="01.01.1990" Sexe="M" Arme="E" Nation="FRA" Region="REGION EXEMPLE" Ligue="LIGUE EXEMPLE" Club="CLUB EXEMPLE E" Licence="900109" Categorie="R" Ranking="0" Exporte="0" Statut="Q" Departement="099"/>
+ </Arbitres>
+ <Phases PhaseEnCours="0">
+  <Pointage/>
+  <TourDePoules PhaseID="2" ID="Tour n° 1" NetID="a0000002" ScoreMax="5" Affichage="RangDeDepart,Nom,Prenom,Club" AffichageScores="Club,Nom,Prenom" AffichageClassement="rank,Statut,Nom,Prenom,Club,PoolID,RatioVictoires,Indice,TD" AffichageListe="Nom,Prenom,Club,PoolID,Piste,Heure" RepartitionEquilibre="1" PhaseSuivanteDesQualifies="3"/>
+  <PhaseDeTableaux PhaseID="3" ID="Tableau" NetID="a0000003" ScoreMax="10" Affichage="RangDeDepart,Nom,Prenom,Club" AffichageClassement="Sexe,rank,Nom,Prenom,Club" PlacesTirees="0"/>
+  <ClassementGeneral PhaseID="4" ID="" Affichage="Classement,Nom,Prenom,Club,Ligue,Region,Nation" AffichageClassement="Classement,Nom,Prenom,Club,Ligue,Region,Nation"/>
+ </Phases>
+</CompetitionIndividuelle>

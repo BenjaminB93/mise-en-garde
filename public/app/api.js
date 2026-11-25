@@ -54,6 +54,13 @@ const seg = (x) => encodeURIComponent(String(x));
 export const MAX_IMPORT_BYTES = 8 * 1024 * 1024;
 // Longueur maximale d'un titre de compétition (contrat de l'API : 400 au-delà).
 export const TITLE_MAX = 120;
+// Extensions acceptées à l'import (XML FIE : Engarde, BellePoule .cotcot…).
+export const IMPORT_ACCEPT = '.xml,.cotcot,application/xml,text/xml';
+
+/** Type MIME envoyé : XML pour un .xml, octets bruts sinon (.cotcot). @param {string} name */
+export const importMime = (name) => (name.toLowerCase().endsWith('.xml') ? 'application/xml' : 'application/octet-stream');
+
+/** 'c' : compétition entière (/c/<slug>) ; 'e' : une épreuve (/e/<slug>). @typedef {'c' | 'e'} Scope */
 
 export const api = {
   // Organisateur
@@ -61,23 +68,25 @@ export const api = {
   /** @param {string} username @param {string} password */
   login: (username, password) => call('POST', '/auth/login', { json: { username, password } }),
   logout: () => call('POST', '/auth/logout', { json: {} }),
-  competitions: () => call('GET', '/admin/competitions'),
-  /** @param {string} title */
-  createCompetition: (title) => call('POST', '/admin/competitions', { json: { title } }),
-  /** @param {number} id @param {{ title?: string, closed?: boolean }} patch */
+  meets: () => call('GET', '/admin/meets'),
+  /** @param {number} id @param {{ title: string }} patch */
+  patchMeet: (id, patch) => call('PATCH', '/admin/meets/' + seg(id), { json: patch }),
+  /** @param {number} id */
+  deleteMeet: (id) => call('DELETE', '/admin/meets/' + seg(id), { json: {} }),
+  /** @param {number} id @param {{ closed?: boolean, meetId?: number | 'new' }} patch */
   patchCompetition: (id, patch) => call('PATCH', '/admin/competitions/' + seg(id), { json: patch }),
   /** @param {number} id */
   deleteCompetition: (id) => call('DELETE', '/admin/competitions/' + seg(id), { json: {} }),
-  /** Fichier XML envoyé tel quel (octets bruts). @param {number} id @param {File} file @param {boolean} force */
-  importFile: (id, file, force) => call('POST', '/admin/competitions/' + seg(id) + '/import' + (force ? '?force=1' : ''), {
-    raw: file, headers: { 'Content-Type': 'application/xml', 'X-File-Name': encodeURIComponent(file.name) },
+  /** Fichier envoyé tel quel (octets bruts) ; le serveur retrouve ou crée l'épreuve et sa compétition. @param {File} file @param {boolean} force */
+  importFile: (file, force) => call('POST', '/admin/import' + (force ? '?force=1' : ''), {
+    raw: file, headers: { 'Content-Type': importMime(file.name), 'X-File-Name': encodeURIComponent(file.name) },
   }),
 
-  // Page publique d'une compétition (appareil anonyme)
-  /** @param {string} slug */
-  competition: (slug) => call('GET', '/c/' + seg(slug)),
-  /** @param {string} slug @param {{ participants: string[], clubs: string[] }} followed */
-  putFollows: (slug, followed) => call('PUT', '/c/' + seg(slug) + '/follows', { json: followed }),
+  // Page publique (appareil anonyme)
+  /** @param {Scope} scope @param {string} slug */
+  page: (scope, slug) => call('GET', '/' + scope + '/' + seg(slug)),
+  /** @param {Scope} scope @param {string} slug @param {import('./model.js').Followed} followed */
+  putFollows: (scope, slug, followed) => call('PUT', '/' + scope + '/' + seg(slug) + '/follows', { json: followed }),
 
   // Notifications de cet appareil (voir push.js)
   pushKey: () => call('GET', '/push/key'),
@@ -100,7 +109,7 @@ export function errorText(e) {
     case 'payload_too_large': return 'Fichier trop volumineux (8 Mo maximum).';
     case 'invalid_xml': return 'Fichier XML illisible' + (e.details.message ? ' : ' + e.details.message : '.');
     case 'unsupported_format': return 'Format non reconnu' + (e.details.message ? ' : ' + e.details.message : '.');
-    case 'closed': return 'Compétition clôturée : la rouvrir pour importer.';
+    case 'closed': return 'Épreuve clôturée : la rouvrir pour importer.';
     case 'not_found': return 'Introuvable.';
     case 'push_unavailable': return 'Notifications indisponibles sur ce serveur.';
     default: return e.status >= 500 ? 'Erreur du serveur. Réessayer.' : 'Requête refusée (' + e.code + ').';

@@ -44,7 +44,7 @@ const STATUS: Record<string, ContentfulStatusCode> = {
   push_unavailable: 503,
 };
 
-const IMPORT_PATH = /^\/api\/admin\/competitions\/[^/]+\/import$/;
+const IMPORT_PATH = '/api/admin/import';
 
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -99,7 +99,7 @@ export function createApp(deps: AppDeps): Hono {
   const tooLarge = (c: Context) => c.json({ error: 'payload_too_large' }, 413);
   const jsonLimit = bodyLimit({ maxSize: MAX_BODY_BYTES, onError: tooLarge });
   const importLimit = bodyLimit({ maxSize: MAX_IMPORT_BYTES, onError: tooLarge });
-  api.use('*', (c, next) => (IMPORT_PATH.test(c.req.path) ? importLimit : jsonLimit)(c, next));
+  api.use('*', (c, next) => (c.req.path === IMPORT_PATH ? importLimit : jsonLimit)(c, next));
   api.get('/health', (c) => {
     deps.db.prepare('SELECT 1').get();
     return c.json({ ok: true });
@@ -108,20 +108,23 @@ export function createApp(deps: AppDeps): Hono {
   api.route('/auth', createAuthRoutes(auth));
   api.route('/push', createPushRoutes({ ...devices, push: deps.push }));
   const background = deps.background ?? ((task: Promise<void>) => { void task; });
-  api.route('/admin/competitions', createAdminRoutes({ db: deps.db, now, push: deps.push, background }));
-  api.route('/c', createPublicRoutes({ ...devices, push: deps.push }));
+  api.route('/admin', createAdminRoutes({ db: deps.db, now, push: deps.push, background }));
+  api.route('/c', createPublicRoutes({ ...devices, push: deps.push }, 'meet'));
+  api.route('/e', createPublicRoutes({ ...devices, push: deps.push }, 'competition'));
 
   app.route('/api', api);
   app.all('/api/*', (c) => c.json({ error: 'not_found' }, 404));
 
-  // Page publique d'une compétition : le slug, secret, est dans l'adresse ; elle n'est jamais transmise en Referer.
+  // Pages publiques d'une compétition (/c) et d'une épreuve (/e) : le slug, secret, est dans l'adresse ; jamais transmis en Referer.
   const publicPage = async (c: Context) => {
     c.header('Referrer-Policy', 'no-referrer');
     c.header('Cache-Control', 'no-cache');
     return c.html(await readFile(join(PUBLIC_DIR, 'index.html'), 'utf8'));
   };
-  app.get('/c/:slug', publicPage);
-  app.get('/c/:slug/', publicPage);
+  for (const prefix of ['/c', '/e']) {
+    app.get(`${prefix}/:slug`, publicPage);
+    app.get(`${prefix}/:slug/`, publicPage);
+  }
 
   // Fichiers statiques revalidés à chaque chargement (304 via ETag si inchangés) : sans Cache-Control, le navigateur
   // garde les modules JS selon sa propre heuristique et une mise à jour reste invisible après actualisation.

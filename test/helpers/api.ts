@@ -11,7 +11,9 @@ import { addUser, sessionCookie, testDb } from './auth.ts';
 export const NOW = '2026-12-12T08:00:00.000Z';
 export const SITE = 'http://paris.exemple.fr';
 
-export const fixture = (name: string): Uint8Array<ArrayBuffer> => new Uint8Array(readFileSync(join(import.meta.dirname, '..', 'fixtures', 'fie', `${name}.xml`)));
+// name : chemin sous test/fixtures/fie, extension .xml par défaut (« bellepoule/01-appel.cotcot », « individuel-poules »).
+export const fixture = (name: string): Uint8Array<ArrayBuffer> =>
+  new Uint8Array(readFileSync(join(import.meta.dirname, '..', 'fixtures', 'fie', /\.\w+$/.test(name) ? name : `${name}.xml`)));
 
 // Clés de navigateur de forme valide (point P-256 non compressé, secret de 16 octets).
 const P256DH = Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 7)]).toString('base64url');
@@ -54,17 +56,21 @@ export function setup() {
     return { status: res.status, body: parsed, text, headers: res.headers };
   };
 
-  const create = async (title = 'Circuit du club') => {
-    const r = await request('POST', '/api/admin/competitions', { cookie: admin, json: { title } });
-    assert.equal(r.status, 201, r.text);
-    return r.body.competition as { id: number; slug: string };
-  };
-
-  const importXml = (id: number, name: string, opts: { force?: boolean; type?: string; fileName?: string } = {}) =>
-    request('POST', `/api/admin/competitions/${id}/import${opts.force ? '?force=1' : ''}`, {
-      cookie: admin, body: fixture(name),
+  const importXml = (name: string, opts: { force?: boolean; type?: string; fileName?: string; cookie?: string } = {}) =>
+    request('POST', `/api/admin/import${opts.force ? '?force=1' : ''}`, {
+      cookie: opts.cookie ?? admin, body: fixture(name),
       headers: { 'content-type': opts.type ?? 'application/xml', ...(opts.fileName ? { 'x-file-name': encodeURIComponent(opts.fileName) } : {}) },
     });
+
+  // Import réussi : renvoie le corps de la réponse.
+  type Imported = { action: string; meet: { id: number; slug: string; title: string }; competition: { id: number; slug: string; title: string }; summary: Record<string, any> };
+  const imported = async (name: string, opts: { force?: boolean; fileName?: string } = {}): Promise<Imported> => {
+    const r = await importXml(name, opts);
+    assert.equal(r.status, 200, r.text);
+    return r.body as Imported;
+  };
+
+  const meets = async () => (await request('GET', '/api/admin/meets', { cookie: admin })).body.meets as any[];
 
   // Nouvel appareil abonné au push (endpoint) ; renvoie son en-tête Cookie.
   const newDevice = async (endpoint: string) => {
@@ -75,7 +81,7 @@ export function setup() {
 
   const settle = async () => { await Promise.all(tasks.splice(0)); };
 
-  return { db, push, app, admin, userId, request, create, importXml, newDevice, settle, advance: (ms: number) => { now = new Date(now.getTime() + ms); } };
+  return { db, push, app, admin, userId, request, importXml, imported, meets, newDevice, settle, advance: (ms: number) => { now = new Date(now.getTime() + ms); } };
 }
 
 export const deviceCookie = (h: Headers) => h.getSetCookie().map((c) => /^(mg_device=[^;]*)/.exec(c)?.[1]).find((v) => v !== undefined);

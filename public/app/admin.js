@@ -1,30 +1,44 @@
 // @ts-check
-// Espace organisateur (/) : connexion, compétitions, imports de fichiers XML, lien public, clôture, suppression.
+// Espace organisateur (/) : connexion, import de fichiers (chaque fichier crée ou met à jour son épreuve, rangée par le serveur
+// dans une compétition), compétitions et leurs épreuves : liens publics, renommage, déplacement, clôture, suppression.
 import { Component, html } from '../vendor/htm-preact-3.1.1.js';
-import { ApiError, MAX_IMPORT_BYTES, TITLE_MAX, api, errorText, onUnauthorized } from './api.js';
-import { stampText } from './model.js';
+import { ApiError, IMPORT_ACCEPT, MAX_IMPORT_BYTES, TITLE_MAX, api, errorText, onUnauthorized } from './api.js';
+import { longDate, shortDate, stampText } from './model.js';
 
 /**
- * @typedef {{ id: number, slug: string, title: string, kind: string | null, importedAt: string | null, closedAt: string | null, createdAt: string,
- *   stats: { participants: number, finishedMatches: number, events: number, followers: number } }} AdminCompetition
+ * @typedef {{ id: number, slug: string, title: string, fileTitle: string, kind: string, date: string | null, importedAt: string,
+ *   closedAt: string | null, placedManually: boolean, stats: { participants: number, finishedMatches: number, events: number } }} AdminCompetition
+ * @typedef {{ id: number, slug: string, title: string, organizer: string | null, place: string | null, startDate: string | null, createdAt: string,
+ *   followers: number, competitions: AdminCompetition[] }} AdminMeet
  * @typedef {{ kind: string, title: string, participants: number, pools: number, brackets: number, finishedMatches: number, newEvents: number, notifiedDevices: number }} ImportSummary
- * @typedef {{ busy?: boolean, error?: string | null, summary?: ImportSummary | null, older?: { file: File, current: number, incoming: number } | null,
- *   confirmDelete?: boolean, link?: string | null, copied?: boolean }} CardState
+ * @typedef {{ action: 'created' | 'updated', meet: { id: number, slug: string, title: string }, competition: { id: number, slug: string, title: string }, summary: ImportSummary }} ImportResult
+ * @typedef {{ id: number, file: File, status: 'waiting' | 'busy' | 'ok' | 'older' | 'error', text: string, older: { current: number, incoming: number } | null }} ImportLine
+ * @typedef {{ busy?: boolean, error?: string | null, confirmDelete?: boolean, link?: string | null, copied?: boolean, editing?: boolean, draft?: string }} CardState
  */
 
 /** @param {number} n @param {string} one @param {string} many */
 export const plural = (n, one, many) => n + ' ' + (n > 1 ? many : one);
 
-/** « 12 tireurs, 2 poules, 1 tableau ; 8 nouveaux événements, 3 appareils notifiés ». @param {ImportSummary} s */
-export function summaryText(s) {
-  const who = s.kind === 'equipes' ? plural(s.participants, 'équipe', 'équipes') : plural(s.participants, 'tireur', 'tireurs');
-  return who + ', ' + plural(s.pools, 'poule', 'poules') + ', ' + plural(s.brackets, 'tableau', 'tableaux') + ', '
-    + plural(s.finishedMatches, 'match fini', 'matchs finis') + ' ; ' + plural(s.newEvents, 'nouvel événement', 'nouveaux événements')
-    + ', ' + plural(s.notifiedDevices, 'appareil notifié', 'appareils notifiés') + '.';
+/** « 18 tireurs », « 1 équipe ». @param {string} kind @param {number} n */
+export const who = (kind, n) => (kind === 'equipes' ? plural(n, 'équipe', 'équipes') : plural(n, 'tireur', 'tireurs'));
+
+/** « Épée hommes M15 — créée dans Circuit exemple : 18 tireurs, 12 nouveaux événements, 3 appareils notifiés. » @param {ImportResult} r */
+export function importText(r) {
+  const s = r.summary;
+  return r.competition.title + ' — ' + (r.action === 'created' ? 'créée' : 'mise à jour') + ' dans ' + r.meet.title + ' : ' + who(s.kind, s.participants) + ', '
+    + plural(s.newEvents, 'nouvel événement', 'nouveaux événements') + ', ' + plural(s.notifiedDevices, 'appareil notifié', 'appareils notifiés') + '.';
 }
 
-/** Adresse publique d'une compétition. @param {string} slug */
-export const publicUrl = (slug) => location.origin + '/c/' + encodeURIComponent(slug);
+/** Dates d'une compétition (début et dates de ses épreuves) : « samedi 21 novembre 2026 » ou « sam. 21 nov. au dimanche 22 novembre 2026 ». @param {AdminMeet} m */
+export function meetDates(m) {
+  const dates = [...new Set([m.startDate, ...m.competitions.map((c) => c.date)].filter((d) => d !== null))].sort();
+  const first = dates[0], last = dates[dates.length - 1];
+  if (!first || !last) return '';
+  return first === last ? longDate(first) : shortDate(first) + ' au ' + longDate(last);
+}
+
+/** Adresse publique : compétition (c) ou épreuve (e). @param {'c' | 'e'} scope @param {string} slug */
+export const publicUrl = (scope, slug) => location.origin + '/' + scope + '/' + encodeURIComponent(slug);
 
 export class AdminApp extends Component {
   constructor(/** @type {any} */ props) {
@@ -33,15 +47,18 @@ export class AdminApp extends Component {
       /** @type {'loading' | 'login' | 'ready' | 'offline'} */ screen: 'loading',
       /** @type {string | null} */ user: null,
       login: { name: '', pw: '', busy: false, /** @type {string | null} */ error: null },
-      /** @type {AdminCompetition[] | null} */ comps: null,
+      /** @type {AdminMeet[] | null} */ meets: null,
       /** @type {string | null} */ listError: null,
-      create: { title: '', busy: false, /** @type {string | null} */ error: null },
-      /** @type {Record<number, CardState>} */ cards: {},
+      /** @type {ImportLine[]} */ imports: [],
+      /** Clé 'm<id>' (compétition) ou 'c<id>' (épreuve). @type {Record<string, CardState>} */ cards: {},
     };
+    /** Envois d'import un par un, dans l'ordre de dépôt. @type {Promise<void>} */
+    this.queue = Promise.resolve();
+    this.lineId = 0;
   }
 
   componentDidMount() {
-    onUnauthorized(() => this.setState({ screen: 'login', user: null, comps: null, cards: {} }));
+    onUnauthorized(() => this.setState({ screen: 'login', user: null, meets: null, cards: {} }));
     this.boot();
   }
 
@@ -60,8 +77,8 @@ export class AdminApp extends Component {
 
   async loadList() {
     try {
-      const r = await api.competitions();
-      this.setState({ comps: r.competitions, listError: null });
+      const r = await api.meets();
+      this.setState({ meets: r.meets, listError: null });
     } catch (e) {
       if (!(e instanceof ApiError && e.status === 401)) this.setState({ listError: errorText(e) });
     }
@@ -85,81 +102,86 @@ export class AdminApp extends Component {
 
   async logout() {
     try { await api.logout(); } catch { /* session déjà fermée côté serveur */ }
-    this.setState({ screen: 'login', user: null, comps: null, cards: {} });
+    this.setState({ screen: 'login', user: null, meets: null, cards: {}, imports: [] });
   }
 
-  /** @param {number} id @param {CardState} patch */
-  setCard(id, patch) { this.setState((/** @type {any} */ s) => ({ cards: { ...s.cards, [id]: { ...s.cards[id], ...patch } } })); }
+  /** @param {string} key @param {CardState} patch */
+  setCard(key, patch) { this.setState((/** @type {any} */ s) => ({ cards: { ...s.cards, [key]: { ...s.cards[key], ...patch } } })); }
 
-  /** @param {AdminCompetition} c */
-  replaceComp(c) {
-    this.setState((/** @type {any} */ s) => ({ comps: (s.comps || []).map((/** @type {AdminCompetition} */ x) => (x.id === c.id ? c : x)) }));
+  /** @param {number} id @param {Partial<ImportLine>} patch */
+  setLine(id, patch) {
+    this.setState((/** @type {any} */ s) => ({ imports: s.imports.map((/** @type {ImportLine} */ l) => (l.id === id ? { ...l, ...patch } : l)) }));
   }
 
-  async createComp() {
-    const title = this.state.create.title.trim();
-    if (!title) return;
-    this.setState({ create: { title, busy: true, error: null } });
-    try {
-      const r = await api.createCompetition(title);
-      this.setState((/** @type {any} */ s) => ({ comps: [r.competition, ...(s.comps || [])], create: { title: '', busy: false, error: null } }));
-    } catch (e) {
-      this.setState({ create: { title, busy: false, error: errorText(e) } });
-    }
+  /** Fichiers déposés : une ligne chacun, envoyés l'un après l'autre. @param {File[]} files */
+  importFiles(files) {
+    /** @type {ImportLine[]} */
+    const lines = files.map((file) => ({ id: ++this.lineId, file, status: 'waiting', text: '', older: null }));
+    this.setState((/** @type {any} */ s) => ({ imports: [...s.imports, ...lines] }));
+    for (const l of lines) this.enqueue(l.id, l.file, false);
   }
 
-  /** @param {AdminCompetition} c @param {File} file @param {boolean} force */
-  async importFile(c, file, force) {
+  /** @param {number} id @param {File} file @param {boolean} force */
+  enqueue(id, file, force) {
+    this.queue = this.queue.then(() => this.send(id, file, force));
+    return this.queue;
+  }
+
+  /** @param {number} id @param {File} file @param {boolean} force */
+  async send(id, file, force) {
     if (file.size > MAX_IMPORT_BYTES) {
-      this.setCard(c.id, { error: errorText(new ApiError(413, 'payload_too_large')), summary: null, older: null });
+      this.setLine(id, { status: 'error', text: errorText(new ApiError(413, 'payload_too_large')) });
       return;
     }
-    this.setCard(c.id, { busy: true, error: null, summary: null, older: null });
+    this.setLine(id, { status: 'busy', text: '', older: null });
     try {
-      const r = await api.importFile(c.id, file, force);
-      this.setCard(c.id, { busy: false, summary: r.summary });
+      /** @type {ImportResult} */
+      const r = await api.importFile(file, force);
+      this.setLine(id, { status: 'ok', text: importText(r) });
       await this.loadList();
     } catch (e) {
       if (e instanceof ApiError && e.code === 'older_file') {
-        this.setCard(c.id, { busy: false, older: { file, current: Number(e.details.current), incoming: Number(e.details.incoming) } });
+        this.setLine(id, { status: 'older', older: { current: Number(e.details.current), incoming: Number(e.details.incoming) } });
       } else {
-        this.setCard(c.id, { busy: false, error: errorText(e) });
+        this.setLine(id, { status: 'error', text: errorText(e) });
       }
     }
   }
 
-  /** @param {AdminCompetition} c */
-  async toggleClosed(c) {
-    this.setCard(c.id, { busy: true, error: null });
+  /** Après une modification : la liste est relue (une compétition vidée peut avoir été absorbée ou supprimée). @param {string} key @param {() => Promise<unknown>} action */
+  async mutate(key, action) {
+    this.setCard(key, { busy: true, error: null });
     try {
-      const r = await api.patchCompetition(c.id, { closed: c.closedAt === null });
-      this.replaceComp(r.competition);
-      this.setCard(c.id, { busy: false });
+      await action();
+      this.setCard(key, { busy: false, confirmDelete: false, editing: false });
+      await this.loadList();
     } catch (e) {
-      this.setCard(c.id, { busy: false, error: errorText(e) });
+      this.setCard(key, { busy: false, confirmDelete: false, error: errorText(e) });
     }
   }
 
-  /** @param {AdminCompetition} c */
-  async deleteComp(c) {
-    this.setCard(c.id, { busy: true, error: null });
-    try {
-      await api.deleteCompetition(c.id);
-      this.setState((/** @type {any} */ s) => ({ comps: (s.comps || []).filter((/** @type {AdminCompetition} */ x) => x.id !== c.id) }));
-    } catch (e) {
-      this.setCard(c.id, { busy: false, confirmDelete: false, error: errorText(e) });
-    }
+  /** @param {AdminMeet} m */
+  rename(m) {
+    const cs = this.state.cards['m' + m.id] || {};
+    const title = (cs.draft || '').trim();
+    if (!title || title === m.title) { this.setCard('m' + m.id, { editing: false }); return; }
+    this.mutate('m' + m.id, () => api.patchMeet(m.id, { title }));
   }
 
-  /** Copie sur geste explicite ; presse-papiers refusé ou absent : le lien est affiché pour une copie manuelle. @param {AdminCompetition} c */
-  async copyLink(c) {
-    const url = publicUrl(c.slug);
+  /** @param {AdminCompetition} c @param {string} value id de la compétition de destination ou 'new' */
+  move(c, value) {
+    if (!value) return;
+    this.mutate('c' + c.id, () => api.patchCompetition(c.id, { meetId: value === 'new' ? 'new' : Number(value) }));
+  }
+
+  /** Copie sur geste explicite ; presse-papiers refusé ou absent : le lien est affiché pour une copie manuelle. @param {string} key @param {string} url */
+  async copyLink(key, url) {
     try {
       await navigator.clipboard.writeText(url);
-      this.setCard(c.id, { copied: true, link: null });
-      setTimeout(() => this.setCard(c.id, { copied: false }), 2500);
+      this.setCard(key, { copied: true, link: null });
+      setTimeout(() => this.setCard(key, { copied: false }), 2500);
     } catch {
-      this.setCard(c.id, { link: url, copied: false });
+      this.setCard(key, { link: url, copied: false });
     }
   }
 
@@ -180,11 +202,11 @@ export class AdminApp extends Component {
         <span class="topbar-user"><span class="muted">${st.user}</span>
           <button type="button" class="btn btn-small btn-ghost" onClick=${() => this.logout()}>Se déconnecter</button></span>
       </header>
-      ${this.renderCreate()}
+      ${this.renderImport()}
       ${st.listError ? html`<p class="alert" role="alert">${st.listError} <button type="button" class="linkbtn" onClick=${() => this.loadList()}>Réessayer</button></p>` : null}
-      ${st.comps === null ? (st.listError ? null : html`<p class="note" role="status">Chargement…</p>`)
-        : st.comps.length === 0 ? html`<p class="note">Aucune compétition. Créer la première ci-dessus.</p>`
-        : html`<ul class="stack plain">${st.comps.map((c) => html`<li key=${c.id}>${this.renderComp(c)}</li>`)}</ul>`}
+      ${st.meets === null ? (st.listError ? null : html`<p class="note" role="status">Chargement…</p>`)
+        : st.meets.length === 0 ? html`<p class="note">Aucune compétition. Importer un premier fichier ci-dessus.</p>`
+        : html`<ul class="stack plain">${st.meets.map((m) => html`<li key=${m.id}>${this.renderMeet(m, st.meets || [])}</li>`)}</ul>`}
     </main>`;
   }
 
@@ -207,76 +229,137 @@ export class AdminApp extends Component {
     </main>`;
   }
 
-  renderCreate() {
-    const f = this.state.create;
-    return html`<form class="card stack" onSubmit=${(/** @type {Event} */ ev) => { ev.preventDefault(); this.createComp(); }}>
-      <label class="field"><span>Nouvelle compétition</span>
-        <input type="text" maxlength=${TITLE_MAX} placeholder="Titre (ex. Circuit national épée)" value=${f.title}
-          onInput=${(/** @type {any} */ ev) => this.setState({ create: { ...f, title: ev.currentTarget.value, error: null } })} /></label>
-      ${f.error ? html`<p class="alert" role="alert">${f.error}</p>` : null}
-      <button type="submit" class="btn btn-primary" disabled=${!f.title.trim() || f.busy}>Créer</button>
-    </form>`;
+  renderImport() {
+    const lines = this.state.imports;
+    const busy = lines.some((l) => l.status === 'waiting' || l.status === 'busy');
+    return html`<section class="card stack" aria-label="Import">
+      <p class="small muted">Chaque fichier (Engarde, BellePoule…) crée ou met à jour son épreuve, rangée automatiquement dans sa compétition.</p>
+      <div class="row-btns">
+        <label class="btn btn-primary filebtn" for="files">
+          ${busy ? 'Envoi…' : 'Importer des fichiers'}
+          <input id="files" type="file" multiple accept=${IMPORT_ACCEPT} class="sr-only"
+            onChange=${(/** @type {any} */ ev) => {
+              const input = /** @type {HTMLInputElement} */ (ev.currentTarget);
+              const files = input.files ? [...input.files] : [];
+              input.value = '';
+              if (files.length) this.importFiles(files);
+            }} /></label>
+        ${lines.length && !busy ? html`<button type="button" class="btn btn-small btn-ghost" onClick=${() => this.setState({ imports: [] })}>Effacer les résultats</button>` : null}
+      </div>
+      ${lines.length ? html`<ul class="plain stack-tight">${lines.map((l) => html`<li key=${l.id}>${this.renderLine(l)}</li>`)}</ul>` : null}
+    </section>`;
   }
 
-  /** @param {AdminCompetition} c */
-  renderComp(c) {
-    const cs = /** @type {CardState} */ (this.state.cards[c.id] || {});
+  /** @param {ImportLine} l */
+  renderLine(l) {
+    const name = html`<strong>${l.file.name}</strong>`;
+    if (l.status === 'waiting') return html`<p class="small muted">${name} : en attente</p>`;
+    if (l.status === 'busy') return html`<p class="small muted" role="status">${name} : envoi…</p>`;
+    if (l.status === 'ok') return html`<p class="ok-box small" role="status">${l.text}</p>`;
+    if (l.status === 'error') return html`<p class="alert small" role="alert">${name} : ${l.text}</p>`;
+    const o = l.older;
+    return html`<div class="warn-box stack" role="alertdialog" aria-label=${'Fichier plus ancien : ' + l.file.name}>
+      <p class="small">${name} semble plus ancien que l’état actuel de son épreuve : ${o && o.incoming < o.current
+        ? plural(o.incoming, 'match fini', 'matchs finis') + ' contre ' + o.current + ' actuellement.'
+        : 'il ne contient ni poule ni tableau (fichier d’inscriptions ?), alors que des poules ou des tableaux sont publiés.'}
+        L’importer remplacera l’état publié.</p>
+      <div class="row-btns">
+        <button type="button" class="btn btn-small btn-danger" onClick=${() => { this.setLine(l.id, { status: 'waiting' }); this.enqueue(l.id, l.file, true); }}>Importer quand même</button>
+        <button type="button" class="btn btn-small btn-ghost" onClick=${() => this.setLine(l.id, { status: 'error', text: 'non importé.' })}>Ignorer</button>
+      </div>
+    </div>`;
+  }
+
+  /** @param {AdminMeet} m @param {AdminMeet[]} all */
+  renderMeet(m, all) {
+    const key = 'm' + m.id;
+    const cs = /** @type {CardState} */ (this.state.cards[key] || {});
+    const dates = meetDates(m);
+    const where = [m.organizer, m.place].filter(Boolean).join(' · ');
+    return html`<article class="card stack" aria-labelledby=${'t-' + key}>
+      ${cs.editing
+        ? html`<form class="row-btns" onSubmit=${(/** @type {Event} */ ev) => { ev.preventDefault(); this.rename(m); }}>
+            <label class="field"><span>Titre de la compétition</span>
+              <input type="text" maxlength=${TITLE_MAX} value=${cs.draft ?? m.title}
+                onInput=${(/** @type {any} */ ev) => this.setCard(key, { draft: ev.currentTarget.value })} /></label>
+            <button type="submit" class="btn btn-small btn-primary" disabled=${!!cs.busy || !(cs.draft ?? '').trim()}>Enregistrer</button>
+            <button type="button" class="btn btn-small btn-ghost" onClick=${() => this.setCard(key, { editing: false })}>Annuler</button>
+          </form>`
+        : html`<div class="card-head">
+            <h2 class="h2" id=${'t-' + key}>${m.title}</h2>
+            <button type="button" class="btn btn-small btn-ghost" onClick=${() => this.setCard(key, { editing: true, draft: m.title, error: null })}>Renommer</button>
+          </div>`}
+      <p class="muted small">
+        ${where ? html`${where}<br />` : null}
+        ${dates ? html`${dates}<br />` : null}
+        ${plural(m.competitions.length, 'épreuve', 'épreuves')} · ${plural(m.followers, 'suiveur', 'suiveurs')}
+      </p>
+      ${cs.error ? html`<p class="alert" role="alert">${cs.error}</p>` : null}
+      <div class="row-btns">
+        <button type="button" class="btn btn-small btn-ghost" onClick=${() => this.copyLink(key, publicUrl('c', m.slug))}>${cs.copied ? 'Lien copié' : 'Copier le lien de la compétition'}</button>
+        <a class="btn btn-small btn-ghost" href=${'/c/' + encodeURIComponent(m.slug)} target="_blank" rel="noopener">Ouvrir</a>
+      </div>
+      ${cs.link ? html`<label class="field"><span>Lien de la compétition (copier à la main)</span>
+        <input type="text" readonly value=${cs.link} onFocus=${(/** @type {any} */ ev) => ev.currentTarget.select()} /></label>` : null}
+
+      <ul class="plain list">${m.competitions.map((c) => html`<li key=${c.id}>${this.renderCompetition(c, m, all)}</li>`)}</ul>
+
+      <div class="row-btns">
+        ${cs.confirmDelete
+          ? html`<span class="confirm" role="group" aria-label="Confirmer la suppression">
+              <span class="small">Supprimer « ${m.title} », ses ${plural(m.competitions.length, 'épreuve', 'épreuves')}, ses suivis et son historique ?</span>
+              <button type="button" class="btn btn-small btn-danger" disabled=${!!cs.busy} onClick=${() => this.mutate(key, () => api.deleteMeet(m.id))}>Supprimer définitivement</button>
+              <button type="button" class="btn btn-small btn-ghost" onClick=${() => this.setCard(key, { confirmDelete: false })}>Annuler</button>
+            </span>`
+          : html`<button type="button" class="btn btn-small btn-ghost danger-text" disabled=${!!cs.busy} onClick=${() => this.setCard(key, { confirmDelete: true })}>Supprimer la compétition</button>`}
+      </div>
+    </article>`;
+  }
+
+  /** @param {AdminCompetition} c @param {AdminMeet} meet @param {AdminMeet[]} all */
+  renderCompetition(c, meet, all) {
+    const key = 'c' + c.id;
+    const cs = /** @type {CardState} */ (this.state.cards[key] || {});
     const closed = c.closedAt !== null;
-    const inputId = 'file-' + c.id;
-    const stats = c.stats;
-    return html`<article class="card stack" aria-labelledby=${'t-' + c.id}>
+    const teams = c.kind === 'equipes';
+    const others = all.filter((x) => x.id !== meet.id);
+    return html`<div class="stack-tight entry">
       <div class="card-head">
-        <h2 class="h2" id=${'t-' + c.id}>${c.title}</h2>
+        <p class="h3">${c.title}</p>
         ${closed ? html`<span class="tag">Clôturée</span>` : null}
       </div>
       <p class="muted small">
-        ${c.importedAt ? 'Dernier import : ' + stampText(c.importedAt) : 'Aucun import'}
-        ${c.kind ? ' · ' + (c.kind === 'equipes' ? 'par équipes' : 'individuel') : ''}<br />
-        ${plural(stats.participants, c.kind === 'equipes' ? 'équipe' : 'participant', c.kind === 'equipes' ? 'équipes' : 'participants')}
-        · ${plural(stats.finishedMatches, 'match fini', 'matchs finis')} · ${plural(stats.followers, 'suiveur', 'suiveurs')}
-        · ${plural(stats.events, 'événement', 'événements')}
+        ${c.fileTitle && c.fileTitle !== c.title ? html`<span class="faint">${c.fileTitle}</span><br />` : null}
+        ${[c.date ? longDate(c.date) : '', teams ? 'par équipes' : '', c.placedManually ? 'placée à la main' : ''].filter(Boolean).join(' · ')}
+        ${c.date || teams || c.placedManually ? html`<br />` : null}
+        Dernier import : ${stampText(c.importedAt)} · ${who(c.kind, c.stats.participants)}
+        · ${plural(c.stats.finishedMatches, 'match fini', 'matchs finis')} · ${plural(c.stats.events, 'événement', 'événements')}
       </p>
-
-      ${cs.summary ? html`<p class="ok-box" role="status">Import réussi : ${summaryText(cs.summary)}
-        <button type="button" class="linkbtn" onClick=${() => this.setCard(c.id, { summary: null })}>Fermer</button></p>` : null}
-      ${cs.error ? html`<p class="alert" role="alert">${cs.error}</p>` : null}
-      ${cs.older ? html`<div class="warn-box stack" role="alertdialog" aria-label="Fichier plus ancien">
-        <p>Ce fichier semble plus ancien que l’état actuel : ${cs.older.incoming < cs.older.current
-          ? plural(cs.older.incoming, 'match fini', 'matchs finis') + ' contre ' + cs.older.current + ' actuellement.'
-          : 'il ne contient ni poule ni tableau (fichier d’inscriptions ?), alors que des poules ou des tableaux sont publiés.'}
-          L’importer remplacera l’état publié.</p>
-        <div class="row-btns">
-          <button type="button" class="btn btn-danger" onClick=${() => cs.older && this.importFile(c, cs.older.file, true)}>Importer quand même</button>
-          <button type="button" class="btn btn-ghost" onClick=${() => this.setCard(c.id, { older: null })}>Annuler</button>
-        </div>
-      </div>` : null}
-
+      ${cs.error ? html`<p class="alert small" role="alert">${cs.error}</p>` : null}
       <div class="row-btns">
-        ${closed ? null : html`<label class=${'btn btn-primary filebtn' + (cs.busy ? ' disabled' : '')} for=${inputId}>
-          ${cs.busy ? 'Envoi…' : 'Importer un fichier XML'}
-          <input id=${inputId} type="file" accept=".xml,application/xml,text/xml" class="sr-only" disabled=${!!cs.busy}
-            onChange=${(/** @type {any} */ ev) => {
-              const input = /** @type {HTMLInputElement} */ (ev.currentTarget);
-              const file = input.files && input.files[0];
-              input.value = '';
-              if (file) this.importFile(c, file, false);
-            }} /></label>`}
-        <button type="button" class="btn btn-ghost" onClick=${() => this.copyLink(c)}>${cs.copied ? 'Lien copié' : 'Copier le lien public'}</button>
-        <a class="btn btn-ghost" href=${'/c/' + encodeURIComponent(c.slug)} target="_blank" rel="noopener">Ouvrir la page</a>
+        <button type="button" class="btn btn-small btn-ghost" onClick=${() => this.copyLink(key, publicUrl('e', c.slug))}>${cs.copied ? 'Lien copié' : 'Copier le lien de l’épreuve'}</button>
+        <a class="btn btn-small btn-ghost" href=${'/e/' + encodeURIComponent(c.slug)} target="_blank" rel="noopener">Ouvrir</a>
+        <button type="button" class="btn btn-small btn-ghost" disabled=${!!cs.busy}
+          onClick=${() => this.mutate(key, () => api.patchCompetition(c.id, { closed: !closed }))}>${closed ? 'Rouvrir' : 'Clôturer'}</button>
+        <label class="sr-only" for=${'move-' + c.id}>Déplacer « ${c.title} »</label>
+        <select id=${'move-' + c.id} class="select-small" value="" disabled=${!!cs.busy}
+          onChange=${(/** @type {any} */ ev) => { const v = ev.currentTarget.value; ev.currentTarget.value = ''; this.move(c, v); }}>
+          <option value="">Déplacer vers…</option>
+          ${others.map((x) => html`<option value=${String(x.id)} key=${x.id}>${x.title}</option>`)}
+          <option value="new">Nouvelle compétition</option>
+        </select>
       </div>
-      ${cs.link ? html`<label class="field"><span>Lien public (copier à la main)</span>
+      ${cs.link ? html`<label class="field"><span>Lien de l’épreuve (copier à la main)</span>
         <input type="text" readonly value=${cs.link} onFocus=${(/** @type {any} */ ev) => ev.currentTarget.select()} /></label>` : null}
-
       <div class="row-btns">
-        <button type="button" class="btn btn-small btn-ghost" disabled=${!!cs.busy} onClick=${() => this.toggleClosed(c)}>${closed ? 'Rouvrir' : 'Clôturer'}</button>
         ${cs.confirmDelete
           ? html`<span class="confirm" role="group" aria-label="Confirmer la suppression">
-              <span class="small">Supprimer « ${c.title} », ses suivis et son historique ?</span>
-              <button type="button" class="btn btn-small btn-danger" disabled=${!!cs.busy} onClick=${() => this.deleteComp(c)}>Supprimer définitivement</button>
-              <button type="button" class="btn btn-small btn-ghost" onClick=${() => this.setCard(c.id, { confirmDelete: false })}>Annuler</button>
+              <span class="small">Supprimer l’épreuve « ${c.title} » et son historique ?</span>
+              <button type="button" class="btn btn-small btn-danger" disabled=${!!cs.busy} onClick=${() => this.mutate(key, () => api.deleteCompetition(c.id))}>Supprimer définitivement</button>
+              <button type="button" class="btn btn-small btn-ghost" onClick=${() => this.setCard(key, { confirmDelete: false })}>Annuler</button>
             </span>`
-          : html`<button type="button" class="btn btn-small btn-ghost danger-text" disabled=${!!cs.busy} onClick=${() => this.setCard(c.id, { confirmDelete: true })}>Supprimer</button>`}
+          : html`<button type="button" class="btn btn-small btn-ghost danger-text" disabled=${!!cs.busy} onClick=${() => this.setCard(key, { confirmDelete: true })}>Supprimer l’épreuve</button>`}
       </div>
-    </article>`;
+    </div>`;
   }
 }

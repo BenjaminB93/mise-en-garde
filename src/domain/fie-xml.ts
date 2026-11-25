@@ -1,6 +1,6 @@
 import { XMLParser, XMLValidator } from 'fast-xml-parser';
-import { type Bracket, type BoutStatus, type Fencer, type Kind, type Match, type ParticipantKey, type Pool, type RoundResult, type Side,
-  type Snapshot, type Team, competitionLabel } from './competition.ts';
+import { type Bracket, type BoutStatus, type Fencer, type Kind, type Match, type ParticipantKey, type Pool, type Referee,
+  type RefereeAssignment, type RoundResult, type Side, type Snapshot, type Team, competitionLabel } from './competition.ts';
 
 // Lecture d'un fichier XML FIE (spec v3.1, variantes Engarde / BellePoule / FencingTime) vers un Snapshot.
 // Tolérant : attribut ou élément inconnu ignoré, absent = null, noms d'éléments et d'attributs sans casse.
@@ -192,6 +192,27 @@ export function parseFieXml(text: string): Snapshot {
     addFencer(t, teamKey);
   }
 
+  // Arbitres du bloc de tête ; les <Arbitre REF> des poules et matchs renvoient à leurs ID. Date de naissance jamais lue.
+  const referees: Referee[] = [];
+  const refereeKeys = new Set<string>();
+  const refereeById = new Map<string, string>();
+  for (const n of kids(kid(root, 'Arbitres'), 'Arbitre')) {
+    const id = attr(n, 'ID');
+    const licence = attr(n, 'Licence') ?? attr(n, 'LicenceNat') ?? attr(n, 'IdOrigine');
+    const key = licence !== null ? 'arb:' + licence : id !== null ? 'arbid:' + id : null;
+    if (key === null) continue;
+    if (id !== null) refereeById.set(id, key);
+    if (refereeKeys.has(key)) continue;
+    refereeKeys.add(key);
+    referees.push({ key, lastName: attr(n, 'Nom') ?? '', firstName: attr(n, 'Prenom') ?? '', club: attr(n, 'Club'), nation: attr(n, 'Nation') });
+  }
+  // Role : lettre seule P, A ou V ; toute autre valeur (« Arbitre »…) donne null.
+  const assignmentsOf = (n: XNode): RefereeAssignment[] => kids(n, 'Arbitre').flatMap((a) => {
+    const ref = attr(a, 'REF');
+    const role = attr(a, 'Role')?.toUpperCase();
+    return ref === null ? [] : [{ referee: refereeById.get(ref) ?? 'arbid:' + ref, role: role === 'P' || role === 'A' || role === 'V' ? role : null }];
+  });
+
   // Dans les phases, un participant est un <Tireur REF> en individuel, un <Equipe REF> en équipes.
   const participantTag = kind === 'equipes' ? 'Equipe' : 'Tireur';
   const participantOf = (n: XNode): ParticipantKey | null => {
@@ -216,6 +237,7 @@ export function parseFieXml(text: string): Snapshot {
       schedule: { date: toIsoDate(attr(m, 'Date')), time: toTime(attr(m, 'Heure')) },
       sides,
       winner: winnerOf(a, b, exemptAllowed),
+      referees: assignmentsOf(m),
     };
   };
 
@@ -249,6 +271,7 @@ export function parseFieXml(text: string): Snapshot {
             s1.participant !== null && s2.participant !== null
               ? `${key}-${[s1.participant, s2.participant].sort().join('-')}`
               : `${key}-m${attr(m, 'ID') ?? mi + 1}`, false)),
+        referees: assignmentsOf(p),
       });
     });
   });
@@ -291,16 +314,21 @@ export function parseFieXml(text: string): Snapshot {
   const gender = firstUpper(attr(root, 'Sexe'), ['M', 'F', 'X']);
   const category = attr(root, 'Categorie');
   const built = competitionLabel(weapon, gender, category);
+  const federationId = attr(root, 'ID');
 
   return {
     kind,
     title: attr(root, 'TitreLong') ?? attr(root, 'TitreCourt') ?? (built || 'Compétition'),
+    federationId: federationId === null || /^0+$/.test(federationId) ? null : federationId,
+    organizer: attr(root, 'Organisateur'),
+    place: attr(root, 'Lieu'),
     weapon,
     gender,
     category,
     date: toIsoDate(attr(root, 'Date') ?? attr(root, 'DateDebut')),
     fencers,
     teams: kind === 'equipes' ? teams : [],
+    referees,
     pools,
     roundResults,
     brackets,

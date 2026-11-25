@@ -5,22 +5,23 @@ import type { CompetitionEvent } from './events.ts';
 // tag : une notification de même tag remplace la précédente sur l'appareil. open : page ouverte au toucher (chemin du site), ou null.
 export type NotifPayload = { title: string; body: string; tag: string; open: string | null };
 
-// Notification d'un événement de compétition ; ouvre la page publique de la compétition.
+// Notification d'un événement ; slug : celui de l'épreuve, dont la page publique s'ouvre au toucher.
 export function eventPayload(slug: string, event: { key: string; title: string; body: string }): NotifPayload {
-  return { title: event.title, body: event.body, tag: `${slug}:${event.key}`, open: `/c/${slug}` };
+  return { title: event.title, body: event.body, tag: `${slug}:${event.key}`, open: `/e/${slug}` };
 }
 
 // À partir de ce nombre d'événements d'un même import pour un appareil, une seule notification de synthèse.
 export const DIGEST_FROM = 4;
 
 const DIGEST_TEXT: Record<CompetitionEvent['type'], string> = {
-  poule: 'poules publiées', 'fin-poules': 'résultats des poules', match: 'matchs annoncés', resultat: 'résultats de tableau', classement: 'classement final',
+  poule: 'poules publiées', 'poule-terminee': 'poules terminées', 'classement-poules': 'classement des poules', match: 'matchs annoncés',
+  resultat: 'résultats de tableau', classement: 'classement final', arbitre: "affectations d'arbitres",
 };
 
-// Synthèse : « 12 mises à jour : poules publiées ». Tag = slug : une synthèse remplace la précédente de la compétition.
-export function digestPayload(slug: string, competitionTitle: string, events: readonly { type: CompetitionEvent['type'] }[]): NotifPayload {
+// Synthèse : « 12 mises à jour : poules publiées ». Tag = slug de l'épreuve : une synthèse remplace la précédente de l'épreuve.
+export function digestPayload(slug: string, title: string, events: readonly { type: CompetitionEvent['type'] }[]): NotifPayload {
   const kinds = [...new Set(events.map((e) => DIGEST_TEXT[e.type]))];
-  return { title: competitionTitle, body: `${events.length} mises à jour : ${kinds.join(', ')}`, tag: slug, open: `/c/${slug}` };
+  return { title, body: `${events.length} mises à jour : ${kinds.join(', ')}`, tag: slug, open: `/e/${slug}` };
 }
 
 export const TEST_PAYLOAD: NotifPayload = { title: 'Notifications activées', body: 'Les prochaines arriveront ici.', tag: 'test', open: null };

@@ -1,20 +1,22 @@
-import type { Bracket, LocalSchedule, Match, ParticipantKey, RoundResult, Side, Snapshot } from './competition.ts';
+import type { Bracket, LocalSchedule, Match, ParticipantKey, Pool, Referee, RefereeAssignment, Side, Snapshot } from './competition.ts';
+import { poolComplete, poolTitle, roundDone, roundRankingTitle } from './rankings.ts';
 
-// Événements notifiables d'une compétition, dérivés d'un Snapshot seul (pas d'un diff entre deux imports).
+// Événements notifiables d'une épreuve, dérivés d'un Snapshot seul (pas d'un diff entre deux imports).
 // Chaque événement a une clé stable : le serveur garde les clés déjà émises et n'envoie que les nouvelles.
 // Réimporter le même fichier ne produit donc rien ; un import manqué ne perd rien.
 // La clé ne contient que ce qui doit renotifier (piste, date, heure d'une convocation) ; le texte peut évoluer sans renotifier.
 
 export type CompetitionEvent = {
-  key: string;                      // stable, unique dans la compétition
-  type: 'poule' | 'fin-poules' | 'match' | 'resultat' | 'classement';
-  participants: ParticipantKey[];   // participants concernés : leurs suiveurs reçoivent la notification
+  key: string;                      // stable, unique dans l'épreuve
+  type: 'poule' | 'poule-terminee' | 'classement-poules' | 'match' | 'resultat' | 'classement' | 'arbitre';
+  participants: string[];           // participants (ParticipantKey) ou arbitres (RefereeKey) concernés : leurs suiveurs reçoivent la notification
   title: string;                    // titre de la notification, ex. « DUPONT Jean »
   body: string;                     // texte, ex. « Poule 4, piste 3, 9 h 30 »
 };
 
 export function deriveEvents(snapshot: Snapshot): CompetitionEvent[] {
   const label = labeler(snapshot);
+  const referee = refereeLabeler(snapshot);
   const events: CompetitionEvent[] = [];
   const seen = new Set<string>();
   const push = (e: CompetitionEvent): void => {
@@ -22,14 +24,23 @@ export function deriveEvents(snapshot: Snapshot): CompetitionEvent[] {
     seen.add(e.key);
     events.push(e);
   };
-
-  const severalRounds = new Set(snapshot.pools.map((p) => p.round)).size > 1
-    || new Set(snapshot.roundResults.map((r) => r.round)).size > 1;
+  const pushReferees = (target: { key: string; piste: string | null; schedule: LocalSchedule; referees: RefereeAssignment[] }, body: string): void => {
+    for (const a of target.referees) {
+      const role = roleText(a.role);
+      push({
+        key: `arbitre:${target.key}:${a.referee}:${placeKey(target.piste, target.schedule)}`,
+        type: 'arbitre',
+        participants: [a.referee],
+        title: `Arbitre : ${referee(a.referee)}`,
+        body: role !== null ? `${body} (${role})` : body,
+      });
+    }
+  };
 
   for (const pool of snapshot.pools) {
+    const name = poolTitle(snapshot, pool);
     const where = [
-      severalRounds ? `Tour ${pool.round}` : null,
-      `poule ${pool.number}`,
+      name,
       pool.piste !== null ? `piste ${pool.piste}` : null,
       dayIfOther(snapshot, pool.schedule),
       pool.schedule.time !== null ? formatTime(pool.schedule.time) : null,
@@ -40,19 +51,32 @@ export function deriveEvents(snapshot: Snapshot): CompetitionEvent[] {
         type: 'poule',
         participants: [p],
         title: label(p),
-        body: capitalize(where),
+        body: where,
       });
+    }
+    if (!poolComplete(pool)) {
+      pushReferees(pool, where);
+    } else {
+      for (const p of pool.participants) {
+        push({
+          key: `poule-terminee:${pool.key}:${p}`,
+          type: 'poule-terminee',
+          participants: [p],
+          title: label(p),
+          body: `${name} terminée : ${winsLosses(pool, p)}`,
+        });
+      }
     }
   }
 
   for (const r of snapshot.roundResults) {
-    if (r.status === null || !poolDone(snapshot, r)) continue;
+    if (r.rank === null || !roundDone(snapshot, r.round)) continue;
     push({
-      key: `fin-poules:${r.round}:${r.participant}`,
-      type: 'fin-poules',
+      key: `classement-poules:${r.round}:${r.participant}`,
+      type: 'classement-poules',
       participants: [r.participant],
       title: label(r.participant),
-      body: roundResultBody(snapshot, r, severalRounds),
+      body: `${roundRankingTitle(snapshot, r.round)} : ${ordinal(r.rank)}`,
     });
   }
 
@@ -62,18 +86,17 @@ export function deriveEvents(snapshot: Snapshot): CompetitionEvent[] {
       const [a, b] = m.sides;
       if (a.participant === null || b.participant === null) continue; // exempt ou adversaire inconnu
       const participants = [a.participant, b.participant];
-      if (m.winner === null) {
-        const where = [m.piste !== null ? `piste ${m.piste}` : null, dayIfOther(snapshot, m.schedule), m.schedule.time !== null ? formatTime(m.schedule.time) : null];
-        push({
-          key: `match:${m.key}:${placeKey(m.piste, m.schedule)}`,
-          type: 'match',
-          participants,
-          title,
-          body: [`${label(a.participant)} contre ${label(b.participant)}`, ...where].filter((s) => s !== null).join(', '),
-        });
-      } else {
+      if (m.winner !== null) {
         push({ key: `resultat:${m.key}`, type: 'resultat', participants, title, body: resultBody(m, label) });
+        continue;
       }
+      const where = [m.piste !== null ? `piste ${m.piste}` : null, dayIfOther(snapshot, m.schedule), m.schedule.time !== null ? formatTime(m.schedule.time) : null];
+      const body = [`${label(a.participant)} contre ${label(b.participant)}`, ...where].filter((s) => s !== null).join(', ');
+      // Sans piste ni heure, rien d'utile à annoncer aux tireurs ; l'arbitre est prévenu dès son affectation.
+      if (m.piste !== null || m.schedule.time !== null) {
+        push({ key: `match:${m.key}:${placeKey(m.piste, m.schedule)}`, type: 'match', participants, title, body });
+      }
+      pushReferees(m, `${title} : ${body}`);
     }
   }
 
@@ -90,7 +113,9 @@ export function deriveEvents(snapshot: Snapshot): CompetitionEvent[] {
   return events;
 }
 
-const STAGE: Record<CompetitionEvent['type'], number> = { poule: 0, 'fin-poules': 1, match: 2, resultat: 2, classement: 3 };
+const STAGE: Record<CompetitionEvent['type'], number> = {
+  poule: 0, 'poule-terminee': 1, 'classement-poules': 2, match: 3, resultat: 3, arbitre: 3, classement: 4,
+};
 
 // Rang de chaque événement dans le fil d'actualité (plus grand = plus haut) : étape la plus avancée d'abord, ordre de dérivation
 // dans une étape (classement final du 1er au dernier).
@@ -99,16 +124,18 @@ export function feedRanks(events: readonly CompetitionEvent[]): number[] {
   return events.map((e, i) => STAGE[e.type] * n + (n - 1 - i));
 }
 
-// Un statut de fin de tour n'est retenu que si la poule du participant est complète (tous les matchs joués) :
-// un export pris pendant les poules peut porter un rang provisoire. Sans poule connue (exempté, logiciel sans matchs), le statut suffit.
-function poolDone(snapshot: Snapshot, r: RoundResult): boolean {
-  const pool = snapshot.pools.find((p) => p.round === r.round && p.participants.includes(r.participant));
-  if (pool === undefined || pool.matches.length === 0) return true;
-  const n = pool.participants.length;
-  return pool.matches.length >= (n * (n - 1)) / 2 && pool.matches.every((m) => m.winner !== null);
+function winsLosses(pool: Pool, participant: ParticipantKey): string {
+  let wins = 0;
+  let losses = 0;
+  for (const m of pool.matches) {
+    if (!m.sides.some((s) => s.participant === participant)) continue;
+    if (m.winner === participant) wins++;
+    else losses++;
+  }
+  return `${wins} V / ${losses} D`;
 }
 
-// « le 19/01 » quand la date diffère du jour de la compétition (épreuve sur plusieurs jours), sinon rien.
+// « le 19/01 » quand la date diffère du jour de l'épreuve (épreuve sur plusieurs jours), sinon rien.
 function dayIfOther(snapshot: Snapshot, s: LocalSchedule): string | null {
   if (s.date === null || s.date === snapshot.date) return null;
   const [, mm, dd] = s.date.split('-');
@@ -122,37 +149,26 @@ function labeler(snapshot: Snapshot): (key: ParticipantKey) => string {
   return (key) => names.get(key) || '?';
 }
 
+// « DUPONT Jean ».
+export function refereeLabel(r: Pick<Referee, 'lastName' | 'firstName'>): string {
+  return `${r.lastName} ${r.firstName}`.trim() || '?';
+}
+
+function refereeLabeler(snapshot: Snapshot): (key: string) => string {
+  const names = new Map(snapshot.referees.map((r) => [r.key, refereeLabel(r)]));
+  return (key) => names.get(key) ?? '?';
+}
+
+const ROLE: Record<NonNullable<RefereeAssignment['role']>, string | null> = { P: null, A: 'deuxième arbitre', V: 'arbitre vidéo' };
+
+// Rôle d'un arbitre affecté, null pour l'arbitre principal ou un rôle non précisé.
+export function roleText(role: RefereeAssignment['role']): string | null {
+  return role !== null ? ROLE[role] : null;
+}
+
 // Partie de clé qui renotifie quand le lieu ou l'horaire change ; inconnu = vide.
 function placeKey(piste: string | null, s: LocalSchedule): string {
   return `${piste ?? ''}:${s.date ?? ''}:${s.time ?? ''}`;
-}
-
-function roundResultBody(snapshot: Snapshot, r: RoundResult, severalRounds: boolean): string {
-  let wins = 0;
-  let losses = 0;
-  for (const pool of snapshot.pools) {
-    if (pool.round !== r.round) continue;
-    for (const m of pool.matches) {
-      if (m.winner === null || !m.sides.some((s) => s.participant === r.participant)) continue;
-      if (m.winner === r.participant) wins++;
-      else losses++;
-    }
-  }
-  const parts = [
-    wins + losses > 0 ? `${wins} V / ${losses} D` : null,
-    r.rank !== null ? `classé ${ordinal(r.rank)}` : null,
-    roundStatusText(r.status),
-  ].filter((s) => s !== null);
-  return `${severalRounds ? `Fin du tour ${r.round} de poules` : 'Fin des poules'} : ${parts.join(', ')}`;
-}
-
-const ROUND_STATUS: Record<NonNullable<RoundResult['status']>, string> = {
-  Q: 'qualifié', N: 'éliminé', A: 'abandon', E: 'exclusion', X: 'exempté',
-};
-
-// Libellé du résultat d'un tour de poules (« qualifié »…), null pendant le tour.
-export function roundStatusText(status: RoundResult['status']): string | null {
-  return status !== null ? ROUND_STATUS[status] : null;
 }
 
 // « Finale », « Demi-finale », « Tableau de 16 » ; hors suite principale (celle du premier tableau), préfixé du titre de la suite.
@@ -190,8 +206,4 @@ function formatTime(t: string): string {
 
 function ordinal(n: number): string {
   return n === 1 ? '1er' : `${n}e`;
-}
-
-function capitalize(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1);
 }

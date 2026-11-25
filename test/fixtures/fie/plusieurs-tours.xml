@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CompetitionIndividuelle Championnat="FFE" ID="900004" Arme="F" Sexe="F" Categorie="M17" Date="12.12.2026" Organisateur="Club Organisateur Fleuret" Lieu="Salle Exemple" TitreLong="Tournoi exemple à deux tours">
+ <Tireurs>
+  <Tireur ID="1" Nom="AZUR" Prenom="Iris" Club="CLUB EXEMPLE A" Nation="FRA" Licence="910001"/>
+  <Tireur ID="2" Nom="BRUME" Prenom="Lilas" Club="CLUB EXEMPLE B" Nation="FRA" Licence="910002"/>
+  <Tireur ID="3" Nom="CORAIL" Prenom="Perle" Club="CLUB EXEMPLE A" Nation="FRA" Licence="910003"/>
+  <Tireur ID="4" Nom="DUNE" Prenom="Ambre" Club="CLUB EXEMPLE C" Nation="FRA" Licence="910004"/>
+  <Tireur ID="5" Nom="ÉCUME" Prenom="Opale" Club="CLUB EXEMPLE B" Nation="FRA" Licence="910005"/>
+  <Tireur ID="6" Nom="FALAISE" Prenom="Jade" Club="CLUB EXEMPLE C" Nation="FRA" Licence="910006"/>
+ </Tireurs>
+ <Arbitres>
+  <Arbitre ID="1" Nom="GALET" Prenom="Corentin" Club="CLUB EXEMPLE A" Nation="FRA" Licence="910101"/>
+  <Arbitre ID="2" Nom="HOULE" Prenom="Basile" Club="CLUB EXEMPLE C" Nation="FRA"/>
+ </Arbitres>
+ <Phases>
+  <TourDePoules ID="1">
+   <Tireur REF="1" RangFinal="1" Statut="Q"/>
+   <Tireur REF="4" RangFinal="2" Statut="Q"/>
+   <Tireur REF="2" RangFinal="3" Statut="Q"/>
+   <Tireur REF="5" RangFinal="4" Statut="Q"/>
+   <Tireur REF="3" RangFinal="5" Statut="N"/>
+   <Tireur REF="6" RangFinal="6" Statut="N"/>
+   <Poule ID="1" Piste="1" Date="12.12.2026" Heure="09:00">
+    <Arbitre REF="1" Role="P"/>
+    <Tireur REF="1" NoDansLaPoule="1"/>
+    <Tireur REF="2" NoDansLaPoule="2"/>
+    <Tireur REF="3" NoDansLaPoule="3"/>
+    <Match ID="1"><Tireur REF="1" Score="5" Statut="V"/><Tireur REF="2" Score="2" Statut="D"/></Match>
+    <Match ID="2"><Tireur REF="1" Score="5" Statut="V"/><Tireur REF="3" Score="1" Statut="D"/></Match>
+    <Match ID="3"><Tireur REF="2" Score="5" Statut="V"/><Tireur REF="3" Score="4" Statut="D"/></Match>
+   </Poule>
+   <Poule ID="2" Piste="2" Date="12.12.2026" Heure="09:00">
+    <Arbitre REF="2" Role="P"/>
+    <Tireur REF="4" NoDansLaPoule="1"/>
+    <Tireur REF="5" NoDansLaPoule="2"/>
+    <Tireur REF="6" NoDansLaPoule="3"/>
+    <Match ID="1"><Tireur REF="4" Score="5" Statut="V"/><Tireur REF="5" Score="3" Statut="D"/></Match>
+    <Match ID="2"><Tireur REF="4" Score="5" Statut="V"/><Tireur REF="6" Score="0" Statut="D"/></Match>
+    <Match ID="3"><Tireur REF="5" Score="5" Statut="V"/><Tireur REF="6" Score="2" Statut="D"/></Match>
+   </Poule>
+  </TourDePoules>
+  <TourDePoules ID="2">
+   <Tireur REF="4" RangFinal="1" Statut="Q"/>
+   <Tireur REF="1" RangFinal="2" Statut="Q"/>
+   <Tireur REF="5" RangFinal="3" Statut="Q"/>
+   <Tireur REF="2" RangFinal="4" Statut="Q"/>
+   <Poule ID="1" Piste="1" Date="12.12.2026" Heure="10:30">
+    <Arbitre REF="1" Role="P"/>
+    <Arbitre REF="2" Role="A"/>
+    <Tireur REF="1" NoDansLaPoule="1"/>
+    <Tireur REF="2" NoDansLaPoule="2"/>
+    <Tireur REF="4" NoDansLaPoule="3"/>
+    <Tireur REF="5" NoDansLaPoule="4"/>
+    <Match ID="1"><Tireur REF="1" Score="5" Statut="V"/><Tireur REF="2" Score="3" Statut="D"/></Match>
+    <Match ID="2"><Tireur REF="4" Score="5" Statut="V"/><Tireur REF="5" Score="4" Statut="D"/></Match>
+    <Match ID="3"><Tireur REF="1" Score="2" Statut="D"/><Tireur REF="4" Score="5" Statut="V"/></Match>
+    <Match ID="4"><Tireur REF="2" Score="1" Statut="D"/><Tireur REF="5" Score="5" Statut="V"/></Match>
+    <Match ID="5"><Tireur REF="1" Score="5" Statut="V"/><Tireur REF="5" Score="4" Statut="D"/></Match>
+    <Match ID="6"><Tireur REF="2" Score="3" Statut="D"/><Tireur REF="4" Score="5" Statut="V"/></Match>
+   </Poule>
+  </TourDePoules>
+  <PhaseDeTableaux ID="1">
+   <SuiteDeTableaux ID="A" Titre="Tableau principal">
+    <Tableau ID="A4" Taille="4">
+     <Match ID="1" Piste="1" Date="12.12.2026" Heure="13:00"><Arbitre REF="1" Role="P"/><Arbitre REF="2" Role="V"/><Tireur REF="4"/><Tireur REF="2"/></Match>
+     <Match ID="2" Piste="2" Date="12.12.2026" Heure="13:00"><Arbitre REF="2" Role="P"/><Tireur REF="1"/><Tireur REF="5"/></Match>
+    </Tableau>
+    <Tableau ID="A2" Taille="2">
+     <Match ID="1"/>
+    </Tableau>
+   </SuiteDeTableaux>
+  </PhaseDeTableaux>
+ </Phases>
+</CompetitionIndividuelle>

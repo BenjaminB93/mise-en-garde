@@ -104,55 +104,151 @@ export function deletePushEndpoint(db: Db, endpoint: string): void {
   db.prepare('DELETE FROM push_subscriptions WHERE endpoint = ?').run(endpoint);
 }
 
-// ---------- compétitions ----------
+// ---------- regroupements (meets) ----------
+
+export type MeetRow = {
+  id: number; ownerId: number; slug: string; salt: string; title: string; titleKey: string;
+  organizer: string | null; organizerKey: string | null; place: string | null; startDate: string | null; createdAt: string;
+};
+const MEET_COLS = `id, owner_id AS ownerId, slug, salt, title, title_key AS titleKey, organizer, organizer_key AS organizerKey, place,
+  start_date AS startDate, created_at AS createdAt`;
+
+export function insertMeet(db: Db, m: Omit<MeetRow, 'id'>): number {
+  const row = one<{ id: number }>(db, `INSERT INTO meets (owner_id, slug, salt, title, title_key, organizer, organizer_key, place, start_date, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+  m.ownerId, m.slug, m.salt, m.title, m.titleKey, m.organizer, m.organizerKey, m.place, m.startDate, m.createdAt);
+  return (row as { id: number }).id;
+}
+
+export function getMeet(db: Db, id: number): MeetRow | undefined {
+  return one<MeetRow>(db, `SELECT ${MEET_COLS} FROM meets WHERE id = ?`, id);
+}
+
+// Slug courant ou ancien slug (alias d'un regroupement absorbé).
+export function getMeetBySlug(db: Db, slug: string): MeetRow | undefined {
+  return one<MeetRow>(db, `SELECT ${MEET_COLS} FROM meets WHERE slug = ?`, slug)
+    ?? one<MeetRow>(db, `SELECT ${MEET_COLS} FROM meets WHERE id = (SELECT meet_id FROM meet_aliases WHERE slug = ?)`, slug);
+}
+
+// Plus récents d'abord ; sans date en dernier.
+export function listOwnerMeets(db: Db, ownerId: number): MeetRow[] {
+  return all<MeetRow>(db, `SELECT ${MEET_COLS} FROM meets WHERE owner_id = ? ORDER BY start_date IS NULL, start_date DESC, id DESC`, ownerId);
+}
+
+export function updateMeetTitle(db: Db, id: number, title: string): void {
+  db.prepare('UPDATE meets SET title = ? WHERE id = ?').run(title, id);
+}
+
+export function updateMeetInfo(db: Db, id: number, m: { organizer: string | null; organizerKey: string | null; place: string | null }): void {
+  db.prepare('UPDATE meets SET organizer = ?, organizer_key = ?, place = ? WHERE id = ?').run(m.organizer, m.organizerKey, m.place, id);
+}
+
+// start_date = plus ancienne date des épreuves du regroupement (date du Snapshot).
+export function refreshMeetStartDate(db: Db, id: number): void {
+  db.prepare(`UPDATE meets SET start_date = (SELECT min(json_extract(snapshot, '$.date')) FROM competitions WHERE meet_id = ?)
+    WHERE id = ?`).run(id, id);
+}
+
+export type MeetCandidateRow = { id: number; organizerKey: string | null; titleKey: string; start: string | null; end: string | null };
+
+// Regroupements de l'organisateur avec la plus ancienne et la plus récente date de leurs épreuves (choix du regroupement d'accueil).
+export function listMeetCandidates(db: Db, ownerId: number): MeetCandidateRow[] {
+  return all<MeetCandidateRow>(db, `SELECT m.id, m.organizer_key AS organizerKey, m.title_key AS titleKey, m.start_date AS start,
+    coalesce((SELECT max(json_extract(c.snapshot, '$.date')) FROM competitions c WHERE c.meet_id = m.id), m.start_date) AS end
+    FROM meets m WHERE m.owner_id = ? ORDER BY m.id`, ownerId);
+}
+
+// Plus ancienne et plus récente date des autres épreuves du regroupement, null s'il n'y en a pas.
+export function meetDatesWithout(db: Db, meetId: number, competitionId: number): { start: string | null; end: string | null } | null {
+  const r = one<{ n: number; start: string | null; end: string | null }>(db, `SELECT count(*) AS n, min(json_extract(snapshot, '$.date')) AS start,
+    max(json_extract(snapshot, '$.date')) AS end FROM competitions WHERE meet_id = ? AND id <> ?`, meetId, competitionId);
+  return r && r.n > 0 ? { start: r.start, end: r.end } : null;
+}
+
+export function deleteMeet(db: Db, id: number): void {
+  db.prepare('DELETE FROM meets WHERE id = ?').run(id);
+}
+
+// Regroupement vidé fusionné dans un autre : suivis repris (sans doublon), slug et alias gardés comme alias de la destination.
+export function absorbMeet(db: Db, from: MeetRow, toId: number): void {
+  db.prepare(`INSERT OR IGNORE INTO follows (device_hash, meet_id, kind, value, created_at)
+    SELECT device_hash, ?, kind, value, created_at FROM follows WHERE meet_id = ?`).run(toId, from.id);
+  db.prepare('UPDATE meet_aliases SET meet_id = ? WHERE meet_id = ?').run(toId, from.id);
+  db.prepare('INSERT INTO meet_aliases (slug, meet_id) VALUES (?, ?)').run(from.slug, toId);
+  db.prepare('DELETE FROM meets WHERE id = ?').run(from.id);
+}
+
+// Suivis d'un regroupement qui portent sur ces participants, clubs ou arbitres, recopiés (sans doublon) dans un autre.
+export function copyFollows(db: Db, fromMeetId: number, toMeetId: number, universe: { participants: string[]; clubs: string[]; referees: string[] }): void {
+  db.prepare(`INSERT OR IGNORE INTO follows (device_hash, meet_id, kind, value, created_at)
+    SELECT device_hash, ?, kind, value, created_at FROM follows WHERE meet_id = ?
+      AND ((kind = 'participant' AND value IN (SELECT value FROM json_each(?)))
+        OR (kind = 'club' AND value IN (SELECT value FROM json_each(?)))
+        OR (kind = 'referee' AND value IN (SELECT value FROM json_each(?))))`)
+    .run(toMeetId, fromMeetId, JSON.stringify(universe.participants), JSON.stringify(universe.clubs), JSON.stringify(universe.referees));
+}
+
+export function meetCompetitionCount(db: Db, meetId: number): number {
+  return one<{ n: number }>(db, 'SELECT count(*) AS n FROM competitions WHERE meet_id = ?', meetId)?.n ?? 0;
+}
+
+export function meetFollowerCount(db: Db, meetId: number): number {
+  return one<{ n: number }>(db, 'SELECT count(DISTINCT device_hash) AS n FROM follows WHERE meet_id = ?', meetId)?.n ?? 0;
+}
+
+// ---------- épreuves (competitions) ----------
 
 export type CompetitionRow = {
-  id: number; ownerId: number; slug: string; salt: string; title: string;
-  snapshot: string | null; importedAt: string | null; closedAt: string | null; createdAt: string;
+  id: number; ownerId: number; meetId: number; slug: string; title: string; identityKey: string; placedManually: boolean;
+  snapshot: string; importedAt: string; closedAt: string | null; createdAt: string;
 };
-const COMPETITION_COLS = `id, owner_id AS ownerId, slug, salt, title, snapshot, imported_at AS importedAt,
-  closed_at AS closedAt, created_at AS createdAt`;
+const COMPETITION_COLS = `id, owner_id AS ownerId, meet_id AS meetId, slug, title, identity_key AS identityKey,
+  placed_manually AS placedManually, snapshot, imported_at AS importedAt, closed_at AS closedAt, created_at AS createdAt`;
+type RawCompetition = Omit<CompetitionRow, 'placedManually'> & { placedManually: number };
+const competitionOf = (r: RawCompetition | undefined): CompetitionRow | undefined => r && { ...r, placedManually: r.placedManually === 1 };
 
-export function insertCompetition(db: Db, c: { ownerId: number; slug: string; salt: string; title: string; createdAt: string }): number {
-  const row = one<{ id: number }>(db, 'INSERT INTO competitions (owner_id, slug, salt, title, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id',
-    c.ownerId, c.slug, c.salt, c.title, c.createdAt);
+export function insertCompetition(db: Db, c: { ownerId: number; meetId: number; slug: string; title: string; identityKey: string;
+  snapshot: string; importedAt: string; createdAt: string }): number {
+  const row = one<{ id: number }>(db, `INSERT INTO competitions (owner_id, meet_id, slug, title, identity_key, snapshot, imported_at, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`, c.ownerId, c.meetId, c.slug, c.title, c.identityKey, c.snapshot, c.importedAt, c.createdAt);
   return (row as { id: number }).id;
 }
 
 export function getCompetition(db: Db, id: number): CompetitionRow | undefined {
-  return one<CompetitionRow>(db, `SELECT ${COMPETITION_COLS} FROM competitions WHERE id = ?`, id);
+  return competitionOf(one<RawCompetition>(db, `SELECT ${COMPETITION_COLS} FROM competitions WHERE id = ?`, id));
 }
 
 export function getCompetitionBySlug(db: Db, slug: string): CompetitionRow | undefined {
-  return one<CompetitionRow>(db, `SELECT ${COMPETITION_COLS} FROM competitions WHERE slug = ?`, slug);
+  return competitionOf(one<RawCompetition>(db, `SELECT ${COMPETITION_COLS} FROM competitions WHERE slug = ?`, slug));
 }
 
-export function listOwnerCompetitions(db: Db, ownerId: number): CompetitionRow[] {
-  return all<CompetitionRow>(db, `SELECT ${COMPETITION_COLS} FROM competitions WHERE owner_id = ? ORDER BY created_at DESC, id DESC`, ownerId);
+export function getCompetitionByIdentity(db: Db, ownerId: number, identityKey: string): CompetitionRow | undefined {
+  return competitionOf(one<RawCompetition>(db, `SELECT ${COMPETITION_COLS} FROM competitions WHERE owner_id = ? AND identity_key = ?`, ownerId, identityKey));
 }
 
-export function updateCompetitionTitle(db: Db, id: number, title: string): void {
-  db.prepare('UPDATE competitions SET title = ? WHERE id = ?').run(title, id);
+export function listMeetCompetitions(db: Db, meetId: number): CompetitionRow[] {
+  return all<RawCompetition>(db, `SELECT ${COMPETITION_COLS} FROM competitions WHERE meet_id = ? ORDER BY id`, meetId)
+    .map((r) => competitionOf(r) as CompetitionRow);
+}
+
+export function updateCompetitionImport(db: Db, id: number, c: { title: string; snapshot: string; importedAt: string }): void {
+  db.prepare('UPDATE competitions SET title = ?, snapshot = ?, imported_at = ? WHERE id = ?').run(c.title, c.snapshot, c.importedAt, id);
 }
 
 export function updateCompetitionClosed(db: Db, id: number, closedAt: string | null): void {
   db.prepare('UPDATE competitions SET closed_at = ? WHERE id = ?').run(closedAt, id);
 }
 
-export function updateCompetitionSnapshot(db: Db, id: number, snapshot: string, importedAt: string): void {
-  db.prepare('UPDATE competitions SET snapshot = ?, imported_at = ? WHERE id = ?').run(snapshot, importedAt, id);
+export function setCompetitionMeet(db: Db, id: number, meetId: number, placedManually: boolean): void {
+  db.prepare('UPDATE competitions SET meet_id = ?, placed_manually = ? WHERE id = ?').run(meetId, placedManually ? 1 : 0, id);
 }
 
 export function deleteCompetition(db: Db, id: number): void {
   db.prepare('DELETE FROM competitions WHERE id = ?').run(id);
 }
 
-export type CompetitionCounts = { events: number; followers: number };
-
-export function competitionCounts(db: Db, id: number): CompetitionCounts {
-  const events = one<{ n: number }>(db, 'SELECT count(*) AS n FROM events WHERE competition_id = ?', id);
-  const followers = one<{ n: number }>(db, 'SELECT count(DISTINCT device_hash) AS n FROM follows WHERE competition_id = ?', id);
-  return { events: events?.n ?? 0, followers: followers?.n ?? 0 };
+export function competitionEventCount(db: Db, id: number): number {
+  return one<{ n: number }>(db, 'SELECT count(*) AS n FROM events WHERE competition_id = ?', id)?.n ?? 0;
 }
 
 // ---------- imports et événements ----------
@@ -162,7 +258,9 @@ export function insertImport(db: Db, i: { competitionId: number; importedAt: str
     .run(i.competitionId, i.importedAt, i.fileName, i.finishedMatches, i.newEvents);
 }
 
-export type EventRow = { key: string; type: string; participants: string[]; title: string; body: string; createdAt: string };
+export type EventRow = {
+  competitionId: number; key: string; type: string; participants: string[]; title: string; body: string; createdAt: string;
+};
 
 // Vrai si l'événement est nouveau ; une clé déjà émise est ignorée.
 export function insertEventIfNew(db: Db, competitionId: number, e: { key: string; type: string; participants: string[]; title: string; body: string }, createdAt: string): boolean {
@@ -171,38 +269,45 @@ export function insertEventIfNew(db: Db, competitionId: number, e: { key: string
   return Number(r.changes) === 1;
 }
 
-export function listRecentEvents(db: Db, competitionId: number, limit: number): EventRow[] {
-  return all<Omit<EventRow, 'participants'> & { participants: string }>(db, `SELECT key, type, participants, title, body, created_at AS createdAt
-    FROM events WHERE competition_id = ? ORDER BY created_at DESC, key DESC LIMIT ?`, competitionId, limit)
+// Les limit événements les plus récents de chacune de ces épreuves, du plus récent au plus ancien toutes épreuves confondues.
+export function listRecentEvents(db: Db, competitionIds: number[], limit: number): EventRow[] {
+  return all<Omit<EventRow, 'participants'> & { participants: string }>(db, `SELECT competitionId, key, type, participants, title, body, createdAt
+    FROM (SELECT competition_id AS competitionId, key, type, participants, title, body, created_at AS createdAt,
+      row_number() OVER (PARTITION BY competition_id ORDER BY created_at DESC, key DESC) AS n
+      FROM events WHERE competition_id IN (SELECT value FROM json_each(?)))
+    WHERE n <= ? ORDER BY createdAt DESC, competitionId DESC, key DESC`, JSON.stringify(competitionIds), limit)
     .map((r) => ({ ...r, participants: JSON.parse(r.participants) as string[] }));
 }
 
-// ---------- suivis ----------
+// ---------- suivis (au niveau du regroupement) ----------
 
-export type FollowKind = 'participant' | 'club';
+export type FollowKind = 'participant' | 'club' | 'referee';
 export type FollowRow = { kind: FollowKind; value: string };
 
-export function listDeviceFollows(db: Db, deviceHash: string, competitionId: number): FollowRow[] {
-  return all<FollowRow>(db, 'SELECT kind, value FROM follows WHERE device_hash = ? AND competition_id = ? ORDER BY created_at, kind, value',
-    deviceHash, competitionId);
+export function listDeviceFollows(db: Db, deviceHash: string, meetId: number): FollowRow[] {
+  return all<FollowRow>(db, 'SELECT kind, value FROM follows WHERE device_hash = ? AND meet_id = ? ORDER BY created_at, kind, value',
+    deviceHash, meetId);
 }
 
-export function replaceDeviceFollows(db: Db, deviceHash: string, competitionId: number, follows: FollowRow[], nowIso: string): void {
-  db.prepare('DELETE FROM follows WHERE device_hash = ? AND competition_id = ?').run(deviceHash, competitionId);
-  const insert = db.prepare('INSERT OR IGNORE INTO follows (device_hash, competition_id, kind, value, created_at) VALUES (?, ?, ?, ?, ?)');
-  for (const f of follows) insert.run(deviceHash, competitionId, f.kind, f.value, nowIso);
+// Remplace les suivis de l'appareil compris dans universe (kind + value) ; les autres suivis du regroupement restent.
+export function replaceDeviceFollows(db: Db, deviceHash: string, meetId: number, inUniverse: (f: FollowRow) => boolean, follows: FollowRow[], nowIso: string): void {
+  const remove = db.prepare('DELETE FROM follows WHERE device_hash = ? AND meet_id = ? AND kind = ? AND value = ?');
+  for (const f of listDeviceFollows(db, deviceHash, meetId)) if (inUniverse(f)) remove.run(deviceHash, meetId, f.kind, f.value);
+  const insert = db.prepare('INSERT OR IGNORE INTO follows (device_hash, meet_id, kind, value, created_at) VALUES (?, ?, ?, ?, ?)');
+  for (const f of follows) insert.run(deviceHash, meetId, f.kind, f.value, nowIso);
 }
 
-// Suivis de ces participants et clubs, par les appareils qui ont au moins un abonnement push.
+// Suivis de ces participants, clubs et arbitres, par les appareils qui ont au moins un abonnement push.
 export type FollowerTarget = { deviceHash: string; kind: FollowKind; value: string };
 
-export function listSubscribedFollows(db: Db, competitionId: number, targets: { participants: string[]; clubs: string[] }): FollowerTarget[] {
+export function listSubscribedFollows(db: Db, meetId: number, targets: { participants: string[]; clubs: string[]; referees: string[] }): FollowerTarget[] {
   return all<FollowerTarget>(db, `SELECT f.device_hash AS deviceHash, f.kind, f.value FROM follows f
-    WHERE f.competition_id = ?
+    WHERE f.meet_id = ?
       AND ((f.kind = 'participant' AND f.value IN (SELECT value FROM json_each(?)))
-        OR (f.kind = 'club' AND f.value IN (SELECT value FROM json_each(?))))
+        OR (f.kind = 'club' AND f.value IN (SELECT value FROM json_each(?)))
+        OR (f.kind = 'referee' AND f.value IN (SELECT value FROM json_each(?))))
       AND EXISTS (SELECT 1 FROM push_subscriptions s WHERE s.device_hash = f.device_hash)`,
-  competitionId, JSON.stringify(targets.participants), JSON.stringify(targets.clubs));
+  meetId, JSON.stringify(targets.participants), JSON.stringify(targets.clubs), JSON.stringify(targets.referees));
 }
 
 export function listDevicesPushSubscriptions(db: Db, deviceHashes: string[]): (PushSubscriptionRow & { deviceHash: string })[] {
@@ -213,9 +318,12 @@ export function listDevicesPushSubscriptions(db: Db, deviceHashes: string[]): (P
 
 // ---------- purge ----------
 
-export function deleteFollowsOfClosedCompetitions(db: Db, closedBefore: string): number {
-  return Number(db.prepare(`DELETE FROM follows WHERE competition_id IN
-    (SELECT id FROM competitions WHERE closed_at IS NOT NULL AND closed_at <= ?)`).run(closedBefore).changes);
+// Suivis des regroupements dont toutes les épreuves sont clôturées depuis closedBefore au moins.
+export function deleteFollowsOfClosedMeets(db: Db, closedBefore: string): number {
+  return Number(db.prepare(`DELETE FROM follows WHERE meet_id IN (SELECT m.id FROM meets m
+    WHERE EXISTS (SELECT 1 FROM competitions c WHERE c.meet_id = m.id)
+      AND NOT EXISTS (SELECT 1 FROM competitions c WHERE c.meet_id = m.id AND (c.closed_at IS NULL OR c.closed_at > ?)))`)
+    .run(closedBefore).changes);
 }
 
 // Appareils sans suivi et inactifs ; leurs abonnements push partent avec eux (ON DELETE CASCADE).

@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE CompetitionIndividuelle>
+<!--
+           By BellePoule (V5.7)
+
+   http://betton.escrime.free.fr/index.php/bellepoule
+-->
+<CompetitionIndividuelle Couleur="#83a67f" Championnat="FFE" ID="900003" NetID="a0000001" Annee="2025" Arme="E" Sexe="M" Organisateur="Club Organisateur Épée" Categorie="M13" Niveau="L" Date="25.05.2025" Appel="12:00" Scratch="12:00" Debut="12:00" TitreLong="Championnat départemental exemple" URLorganisateur="" ScoreAleatoire="1" TailleMinimaleEquipe="3" ClassementDefautEquipe="9999" ClassementManuel="0" Lieu="Gymnase Exemple" Label="">
+ <Tireurs>
+  <Tireur ID="5" Nom="GOLF" Prenom="Maël" DateNaissance="01.01.2013" Sexe="M" Nation="FRA" Region="REGION EXEMPLE" Ligue="LIGUE EXEMPLE" Club="CLUB EXEMPLE E" Licence="900107" Ranking="0" Exporte="0" Statut="Q" Points="" Lateralite="D" Departement="099"/>
+  <Tireur ID="2" Nom="ECHO" Prenom="Zoé" DateNaissance="01.01.2013" Sexe="M" Nation="FRA" Region="REGION EXEMPLE" Ligue="LIGUE EXEMPLE" Club="CLUB EXEMPLE C" Licence="900105" Ranking="0" Exporte="0" Statut="Q" Points="" Lateralite="D" Departement="099"/>
+  <Tireur ID="7" Nom="HOTEL" Prenom="Inès" DateNaissance="01.01.2013" Sexe="M" Nation="FRA" Region="REGION EXEMPLE" Ligue="LIGUE EXEMPLE" Club="CLUB EXEMPLE E" Licence="900108" Ranking="0" Exporte="0" Statut="Q" Points="" Lateralite="D" Departement="099"/>
+  <Tireur ID="4" Nom="FOXTROT" Prenom="Loïc" DateNaissance="01.01.2013" Sexe="M" Nation="FRA" Region="REGION EXEMPLE" Ligue="LIGUE EXEMPLE" Club="CLUB EXEMPLE D" Licence="900106" Ranking="0" Exporte="0" Statut="Q" Points="" Lateralite="D" Departement="099"/>
+  <Tireur ID="6" Nom="ALPHA" Prenom="Élodie" DateNaissance="01.01.2013" Sexe="M" Nation="FRA" Region="REGION EXEMPLE" Ligue="LIGUE EXEMPLE" Club="CLUB EXEMPLE A" Licence="900101" Ranking="0" Exporte="0" Statut="Q" Points="" Lateralite="D" Departement="099"/>
+  <Tireur ID="10001" Nom="BRAVO" Prenom="Gaël" DateNaissance="01.01.2013" Sexe="M" Nation="FRA" Region="REGION EXEMPLE" Ligue="LIGUE EXEMPLE" Club="CLUB EXEMPLE A" Licence="900102" Ranking="0" Exporte="0" Statut="F" Points="" Lateralite="D" Departement="099"/>
+  <Tireur ID="3" Nom="CHARLIE" Prenom="Jérôme" DateNaissance="01.01.2013" Sexe="M" Nation="FRA" Region="REGION EXEMPLE" Ligue="LIGUE EXEMPLE" Club="CLUB EXEMPLE A" Licence="900103" Ranking="0" Exporte="0" Statut="Q" Points="" Lateralite="D" Departement="099"/>
+  <Tireur ID="1" Nom="DELTA" Prenom="Anaïs" DateNaissance="01.01.2013" Sexe="M" Nation="FRA" Region="REGION EXEMPLE" Ligue="LIGUE EXEMPLE" Club="CLUB EXEMPLE B" Licence="900104" Ranking="0" Exporte="0" Statut="Q" Points="" Lateralite="D" Departement="099"/>
+ </Tireurs>
+ <Equipes/>
+ <Arbitres>
+  <Arbitre ID="900109" Nom="INDIA" Prenom="Chloé" DateNaissance="01.01.1990" Sexe="M" Arme="E" Nation="FRA" Region="REGION EXEMPLE" Ligue="LIGUE EXEMPLE" Club="CLUB EXEMPLE E" Licence="900109" Categorie="R" Ranking="0" Exporte="0" Statut="Q" Departement="099"/>
+ </Arbitres>
+ <Phases PhaseEnCours="3">
+  <Pointage/>
+  <TourDePoules PhaseID="2" ID="Tour n° 1" NetID="a0000002" ScoreMax="5" Affichage="RangDeDepart,Nom,Prenom,Club" AffichageScores="Club,Nom,Prenom" AffichageClassement="rank,Statut,Nom,Prenom,Club,PoolID,RatioVictoires,Indice,TD" AffichageListe="Nom,Prenom,Club,PoolID,Piste,Heure" RepartitionEquilibre="1" Decalage="/region/league/club/" NbDePoules="2" PhaseSuivanteDesQualifies="3">
+   <Tireur REF="5" RangInitial="1" RangFinal="1" Statut="Q"/>
+   <Tireur REF="2" RangInitial="2" RangFinal="5" Statut="Q"/>
+   <Tireur REF="7" RangInitial="3" RangFinal="2" Statut="Q"/>
+   <Tireur REF="4" RangInitial="4" RangFinal="4" Statut="Q"/>
+   <Tireur REF="6" RangInitial="5" RangFinal="7" Statut="Q"/>
+   <Tireur REF="3" RangInitial="6" RangFinal="6" Statut="Q"/>
+   <Tireur REF="1" RangInitial="7" RangFinal="3" Statut="Q"/>
+   <Poule ID="1" NetID="a0000004" Piste="1" Date="25.11.2026" Heure="21:45" Duree="1">
+    <Tireur REF="6" NoDansLaPoule="1" NbVictoires="0" NbMatches="2" TD="4" TR="10" RangPoule="3"/>
+    <Tireur REF="5" NoDansLaPoule="2" NbVictoires="2" NbMatches="2" TD="10" TR="4" RangPoule="1"/>
+    <Tireur REF="4" NoDansLaPoule="3" NbVictoires="1" NbMatches="2" TD="7" TR="7" RangPoule="2"/>
+    <Match ID="1">
+     <Tireur REF="5" Score="5" Statut="V"/>
+     <Tireur REF="4" Score="2" Statut="D"/>
+    </Match>
+    <Match ID="2">
+     <Tireur REF="6" Score="2" Statut="D"/>
+     <Tireur REF="4" Score="5" Statut="V"/>
+    </Match>
+    <Match ID="3">
+     <Tireur REF="6" Score="2" Statut="D"/>
+     <Tireur REF="5" Score="5" Statut="V"/>
+    </Match>
+   </Poule>
+   <Poule ID="2" NetID="a0000005" Piste="2" Date="25.11.2026" Heure="21:45" Duree="1">
+    <Tireur REF="3" NoDansLaPoule="1" NbVictoires="1" NbMatches="3" TD="11" TR="13" RangPoule="4"/>
+    <Tireur REF="1" NoDansLaPoule="2" NbVictoires="2" NbMatches="3" TD="12" TR="12" RangPoule="2"/>
+    <Tireur REF="7" NoDansLaPoule="3" NbVictoires="2" NbMatches="3" TD="11" TR="10" RangPoule="1"/>
+    <Tireur REF="2" NoDansLaPoule="4" NbVictoires="1" NbMatches="3" TD="12" TR="11" RangPoule="3"/>
+    <Arbitre REF="900109"/>
+    <Match ID="1">
+     <Tireur REF="3" Score="5" Statut="V"/>
+     <Tireur REF="2" Score="3" Statut="D"/>
+    </Match>
+    <Match ID="2">
+     <Tireur REF="1" Score="2" Statut="D"/>
+     <Tireur REF="7" Score="5" Statut="V"/>
+    </Match>
+    <Match ID="3">
+     <Tireur REF="3" Score="3" Statut="D"/>
+     <Tireur REF="7" Score="5" Statut="V"/>
+    </Match>
+    <Match ID="4">
+     <Tireur REF="1" Score="5" Statut="V"/>
+     <Tireur REF="2" Score="4" Statut="D"/>
+    </Match>
+    <Match ID="5">
+     <Tireur REF="7" Score="1" Statut="D"/>
+     <Tireur REF="2" Score="5" Statut="V"/>
+    </Match>
+    <Match ID="6">
+     <Tireur REF="3" Score="3" Statut="D"/>
+     <Tireur REF="1" Score="5" Statut="V"/>
+    </Match>
+   </Poule>
+  </TourDePoules>
+  <PhaseDeTableaux PhaseID="3" ID="Tableau" NetID="a0000003" ScoreMax="10" Affichage="RangDeDepart,Nom,Prenom,Club" AffichageClassement="Sexe,rank,Nom,Prenom,Club" PlacesTirees="0">
+   <Tireur REF="5" RangInitial="1" Statut="Q"/>
+   <Tireur REF="7" RangInitial="2" Statut="Q"/>
+   <Tireur REF="1" RangInitial="3" Statut="Q"/>
+   <Tireur REF="4" RangInitial="4" Statut="Q"/>
+   <Tireur REF="2" RangInitial="5" Statut="Q"/>
+   <Tireur REF="3" RangInitial="6" Statut="Q"/>
+   <Tireur REF="6" RangInitial="7" Statut="Q"/>
+   <SuiteDeTableaux ID="0" Titre="Place n°1" NbDeTableaux="3">
+    <Tableau ID="A8" NetID="a0000006" Titre="Tableau de 8" Taille="8">
+     <Match ID="1" NetID="a0000007">
+      <Tireur REF="5" Score="0" Statut="V"/>
+     </Match>
+     <Match ID="2" NetID="a0000008">
+      <Tireur REF="2"/>
+      <Tireur REF="4"/>
+     </Match>
+     <Match ID="3" NetID="a0000009">
+      <Tireur REF="1"/>
+      <Tireur REF="3"/>
+     </Match>
+     <Match ID="4" NetID="a000000a">
+      <Tireur REF="6"/>
+      <Tireur REF="7"/>
+     </Match>
+    </Tableau>
+    <Tableau ID="A4" NetID="a000000b" Titre="Demi-finale" Taille="4">
+     <Match ID="1" NetID="a000000c">
+      <Tireur REF="5"/>
+     </Match>
+     <Match ID="2" NetID="a000000d"/>
+    </Tableau>
+    <Tableau ID="A2" NetID="a000000e" Titre="Finale" Taille="2">
+     <Match ID="1" NetID="a000000f"/>
+    </Tableau>
+   </SuiteDeTableaux>
+  </PhaseDeTableaux>
+  <ClassementGeneral PhaseID="4" ID="" Affichage="Classement,Nom,Prenom,Club,Ligue,Region,Nation" AffichageClassement="Classement,Nom,Prenom,Club,Ligue,Region,Nation"/>
+ </Phases>
+</CompetitionIndividuelle>

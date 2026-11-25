@@ -35,12 +35,27 @@ export type Side = {
   status: BoutStatus | null;
 };
 
+// Arbitre. Clé stable d'un import à l'autre : `arb:<licence>` (Licence, LicenceNat ou IdOrigine), sinon `arbid:<ID du fichier>`.
+export type RefereeKey = string;
+
+export type Referee = {
+  key: RefereeKey;
+  lastName: string;
+  firstName: string;
+  club: string | null;
+  nation: string | null;
+};
+
+// Affectation d'un arbitre à une poule ou un match. Role : P principal, A deuxième arbitre, V vidéo ; null si non précisé.
+export type RefereeAssignment = { referee: RefereeKey; role: 'P' | 'A' | 'V' | null };
+
 export type Match = {
   key: string;              // stable d'un import à l'autre, unique dans le Snapshot
   piste: string | null;
   schedule: LocalSchedule;
   sides: [Side, Side];
   winner: ParticipantKey | null; // null tant que le match n'est pas fini
+  referees: RefereeAssignment[];
 };
 
 export type Pool = {
@@ -51,6 +66,7 @@ export type Pool = {
   schedule: LocalSchedule;
   participants: ParticipantKey[]; // ordre de la poule (NoDansLaPoule)
   matches: Match[];
+  referees: RefereeAssignment[];
 };
 
 // Résultat d'un participant à l'issue d'un tour de poules.
@@ -72,12 +88,16 @@ export type Bracket = {
 export type Snapshot = {
   kind: Kind;
   title: string;            // TitreLong, sinon TitreCourt, sinon libellé construit
+  federationId: string | null; // attribut ID de la racine (numéro de l'épreuve à la fédération) ; null si absent ou « 0 »
+  organizer: string | null; // Organisateur (absent des fichiers d'inscription de l'extranet)
+  place: string | null;     // Lieu
   weapon: 'E' | 'F' | 'S' | null;
   gender: 'M' | 'F' | 'X' | null;
   category: string | null;  // tel quel (`S`, `SENIOR`, `M17`…)
   date: string | null;      // 'YYYY-MM-DD'
   fencers: Fencer[];
   teams: Team[];            // vide en individuel
+  referees: Referee[];
   pools: Pool[];
   roundResults: RoundResult[];
   brackets: Bracket[];      // dans l'ordre du fichier

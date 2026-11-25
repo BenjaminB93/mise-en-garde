@@ -9,7 +9,7 @@ import { decodeXmlBytes } from '../src/domain/text-decoding.ts';
 // Modules JS du front, sans déclarations de types : import dynamique (type any).
 const load = (p: string): Promise<any> => import(new URL(p, import.meta.url).href);
 const M = await load('../public/app/model.js');
-const { summaryText } = await load('../public/app/admin.js');
+const { importText, meetDates } = await load('../public/app/admin.js');
 
 // Vue telle que l'API la renvoie (libellés calculés), clés laissées en clair.
 const fixture = (name: string) => publicSnapshot(parseFieXml(decodeXmlBytes(readFileSync(new URL('./fixtures/fie/' + name, import.meta.url)))), (k) => k);
@@ -52,7 +52,11 @@ test('suivis : un club suivi entraîne ses participants ; recherche sans casse n
   const f1 = M.toggleFollow({ participants: [], clubs: [] }, 'participants', 'b', true);
   const f2 = M.toggleFollow(M.toggleFollow(f1, 'participants', 'a', true), 'participants', 'b', false);
   assert.deepEqual(f2, { participants: ['a'], clubs: [] });
-  assert.ok(M.sameFollowed({ participants: ['a', 'b'], clubs: [] }, { participants: ['b', 'a'], clubs: [] }));
+  const r = M.toggleFollow(M.normFollowed({ participants: ['a'] }), 'referees', 'arb', true);
+  assert.deepEqual(r, { participants: ['a'], clubs: [], referees: ['arb'] });
+  assert.equal(M.followCount(r), 2);
+  assert.ok(!M.sameFollowed(r, M.normFollowed({ participants: ['a'] })));
+  assert.ok(M.sameFollowed({ participants: ['a', 'b'], clubs: [], referees: [] }, { participants: ['b', 'a'], clubs: [], referees: [] }));
 });
 
 test('poules : bilan V/M et indice cohérents', () => {
@@ -94,8 +98,43 @@ test('situation d’un tireur : prochain match annoncé, exempt sans résultat, 
   assert.ok(agenda[0].s.next && agenda[0].s.next.opponent !== null, 'prochain match connu en tête');
 });
 
-test('récapitulatif d’import', () => {
-  assert.equal(summaryText({ kind: 'individuel', title: 'x', participants: 12, pools: 2, brackets: 1, finishedMatches: 30, newEvents: 8, notifiedDevices: 1 }),
-    '12 tireurs, 2 poules, 1 tableau, 30 matchs finis ; 8 nouveaux événements, 1 appareil notifié.');
-  assert.match(summaryText({ kind: 'equipes', title: 'x', participants: 4, pools: 0, brackets: 2, finishedMatches: 0, newEvents: 0, notifiedDevices: 0 }), /^4 équipes, 0 poule, 2 tableaux/);
+
+test('arbitres : noms, rôles fournis par l’API, affectations aux poules et aux matchs', () => {
+  const view = fixture('plusieurs-tours.xml');
+  const idx = M.indexParticipants(view);
+  assert.equal(view.referees.length, 2);
+  const sorted = M.sortedReferees(view).map(M.refereeName);
+  assert.deepEqual(sorted, [...sorted].sort((a: string, b: string) => a.localeCompare(b, 'fr')));
+  assert.equal(M.refereeName({ lastName: '', firstName: '' }), '?');
+  const tour2 = view.pools.find((p) => p.round === 2)!;
+  const text = M.refereesText(view, tour2.referees);
+  assert.match(text, /, .+ \(deuxième arbitre\)$/);
+  const duties = M.refereeDuties(view, idx, 'arbid:2');
+  assert.equal(duties.length, 4);
+  assert.deepEqual(duties.map((d: any) => d.roleText ?? '').sort(), ['', '', 'arbitre vidéo', 'deuxième arbitre']);
+  const titles = duties.map((d: any) => d.title);
+  assert.ok(titles.some((t: string) => /^Tour 1, poule \d+$/.test(t)) && titles.some((t: string) => /^Tour 2, poule \d+$/.test(t)));
+  assert.ok(titles.some((t: string) => / : .+ contre .+/.test(t)), 'match de tableau avec ses deux tireurs');
+  assert.deepEqual(duties.map((d: any) => /contre/.test(d.title) ? !d.done : d.done), [true, true, true, true], 'poules finies, matchs de tableau à venir');
+  assert.deepEqual(M.refereeDuties(view, idx, 'inconnu'), []);
+});
+
+test('classement de tour : fourni par l’API, un par tour', () => {
+  const view = fixture('plusieurs-tours.xml');
+  assert.deepEqual(view.roundRankings.map((r: any) => r.round), [1, 2]);
+  const bp = fixture('bellepoule/06-poules-finies-avec-classement.cotcot');
+  const rows = bp.roundRankings[0]!.rows;
+  assert.equal(rows[0]?.rank, 1);
+});
+
+test('récapitulatif d’import et dates d’une compétition', () => {
+  const r = { action: 'created', meet: { id: 1, slug: 'm', title: 'Circuit exemple' }, competition: { id: 2, slug: 'e', title: 'Épée hommes M15' },
+    summary: { kind: 'individuel', title: 'x', participants: 18, pools: 3, brackets: 1, finishedMatches: 0, newEvents: 12, notifiedDevices: 3 } };
+  assert.equal(importText(r), 'Épée hommes M15 — créée dans Circuit exemple : 18 tireurs, 12 nouveaux événements, 3 appareils notifiés.');
+  assert.equal(importText({ ...r, action: 'updated', summary: { ...r.summary, kind: 'equipes', participants: 1, newEvents: 1, notifiedDevices: 0 } }),
+    'Épée hommes M15 — mise à jour dans Circuit exemple : 1 équipe, 1 nouvel événement, 0 appareil notifié.');
+  const meet = (startDate: string | null, dates: (string | null)[]) => ({ startDate, competitions: dates.map((date) => ({ date })) });
+  assert.equal(meetDates(meet('2026-11-21', ['2026-11-21', null])), 'samedi 21 novembre 2026');
+  assert.equal(meetDates(meet('2026-11-21', ['2026-11-22'])), 'sam. 21 nov. au dimanche 22 novembre 2026');
+  assert.equal(meetDates(meet(null, [null])), '');
 });

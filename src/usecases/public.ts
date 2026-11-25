@@ -1,83 +1,117 @@
 import { transaction } from '../db/index.ts';
-import { type PublicSnapshot, publicSnapshot, snapshotClubs, snapshotParticipants } from '../domain/audience.ts';
+import { type Audience, type PublicSnapshot, publicSnapshot, snapshotUniverse } from '../domain/audience.ts';
 import { type Kind, type Snapshot, competitionLabel } from '../domain/competition.ts';
 import {
-  type CompetitionRow, type FollowRow, getCompetitionBySlug, listDeviceFollows, listRecentEvents, replaceDeviceFollows,
+  type CompetitionRow, type FollowRow, type MeetRow, getCompetitionBySlug, getMeet, getMeetBySlug, listDeviceFollows, listMeetCompetitions,
+  listRecentEvents, replaceDeviceFollows,
 } from '../infra/repos.ts';
 import { opaqueKey } from '../infra/secrets.ts';
-import { readSnapshot } from './competitions.ts';
+import { byTitle, readSnapshot } from './competitions.ts';
 import { type Base, InvalidInputError, NotFoundError, nowIso } from './context.ts';
 
-// Page publique d'une compétition (lien /c/<slug>) et suivis d'un appareil anonyme.
-// Les clés internes (licences) ne sortent jamais : chaque clé de participant est remplacée par sa clé opaque.
+// Pages publiques : un regroupement entier (/c/<slug>) ou une épreuve (/e/<slug>), et suivis d'un appareil anonyme.
+// Les suivis vivent au niveau du regroupement ; une page ne lit et ne remplace que ceux de son univers (tireurs, clubs et
+// arbitres de ses épreuves). Les clés internes (licences) ne sortent jamais : chaque clé passe par HMAC(sel du regroupement).
+// La page d'une épreuve donne le slug de son regroupement : le lien /e/ ouvre aussi /c/.
 
+// Événements du fil : les RECENT_EVENTS plus récents de chaque épreuve affichée (le filtre par épreuve d'une page /c/ reste complet).
 export const RECENT_EVENTS = 50;
-export const MAX_FOLLOWS = 200;
+export const MAX_FOLLOWS = 300;
 
-export type Followed = { participants: string[]; clubs: string[] };
+export type Scope = 'meet' | 'competition';
+export type Followed = { participants: string[]; clubs: string[]; referees: string[] };
 
-export type PublicView = {
-  competition: {
-    title: string; kind: Kind | null; weapon: Snapshot['weapon']; gender: Snapshot['gender']; category: string | null;
-    date: string | null; closed: boolean; importedAt: string | null;
-    label: string;          // « Épée hommes seniors », vide avant le premier import
-  };
-  view: PublicSnapshot | null;
-  followed: Followed;
-  events: { type: string; title: string; body: string; participants: string[]; createdAt: string }[];
+export type PublicCompetition = {
+  slug: string; title: string; kind: Kind; weapon: Snapshot['weapon']; gender: Snapshot['gender']; category: string | null;
+  label: string;            // « Épée hommes M15 »
+  date: string | null; closed: boolean; importedAt: string; view: PublicSnapshot;
 };
 
-function bySlug(b: Base, slug: string): CompetitionRow {
-  const row = getCompetitionBySlug(b.db, slug);
-  if (!row) throw new NotFoundError('compétition');
-  return row;
+export type PublicView = {
+  scope: Scope;
+  meet: { slug: string; title: string; organizer: string | null; place: string | null; startDate: string | null };
+  competitions: PublicCompetition[];
+  followed: Followed;
+  events: { type: string; title: string; body: string; participants: string[]; competition: { slug: string; title: string }; createdAt: string }[];
+};
+
+type Page = { scope: Scope; meet: MeetRow; competitions: CompetitionRow[] };
+
+// slug du regroupement (ou ancien slug d'un regroupement absorbé), ou de l'épreuve.
+function page(b: Base, scope: Scope, slug: string): Page {
+  if (scope === 'meet') {
+    const meet = getMeetBySlug(b.db, slug);
+    if (!meet) throw new NotFoundError('compétition');
+    return { scope, meet, competitions: listMeetCompetitions(b.db, meet.id).sort(byTitle) };
+  }
+  const competition = getCompetitionBySlug(b.db, slug);
+  if (!competition) throw new NotFoundError('épreuve');
+  return { scope, meet: getMeet(b.db, competition.meetId) as MeetRow, competitions: [competition] };
 }
 
-const hider = (row: CompetitionRow) => (key: string) => opaqueKey(row.salt, key);
+// Univers d'une page : tireurs et équipes, clubs, arbitres des épreuves affichées (clés internes).
+const inUniverse = (u: Audience) => (f: FollowRow) =>
+  (f.kind === 'participant' ? u.participants : f.kind === 'club' ? u.clubs : u.referees).has(f.value);
 
-function followedOf(b: Base, row: CompetitionRow, deviceHash: string | null): Followed {
-  const rows = deviceHash === null ? [] : listDeviceFollows(b.db, deviceHash, row.id);
-  const hide = hider(row);
+function followedOf(b: Base, meet: MeetRow, u: Audience, deviceHash: string | null): Followed {
+  const rows = deviceHash === null ? [] : listDeviceFollows(b.db, deviceHash, meet.id).filter(inUniverse(u));
+  const hide = (k: string) => opaqueKey(meet.salt, k);
   return {
     participants: rows.filter((f) => f.kind === 'participant').map((f) => hide(f.value)),
     clubs: rows.filter((f) => f.kind === 'club').map((f) => f.value),
+    referees: rows.filter((f) => f.kind === 'referee').map((f) => hide(f.value)),
   };
 }
 
-export function publicView(b: Base, slug: string, deviceHash: string | null): PublicView {
-  const row = bySlug(b, slug);
-  const s = readSnapshot(row);
-  const hide = hider(row);
+const snapshotsOf = (p: Page) => p.competitions.map(readSnapshot);
+
+export function publicView(b: Base, scope: Scope, slug: string, deviceHash: string | null): PublicView {
+  const p = page(b, scope, slug);
+  const hide = (k: string) => opaqueKey(p.meet.salt, k);
+  const byId = new Map(p.competitions.map((c) => [c.id, c]));
   return {
-    competition: {
-      title: row.title, kind: s?.kind ?? null, weapon: s?.weapon ?? null, gender: s?.gender ?? null, category: s?.category ?? null,
-      date: s?.date ?? null, closed: row.closedAt !== null, importedAt: row.importedAt,
-      label: s ? competitionLabel(s.weapon, s.gender, s.category) : '',
-    },
-    view: s && publicSnapshot(s, hide),
-    followed: followedOf(b, row, deviceHash),
-    events: listRecentEvents(b.db, row.id, RECENT_EVENTS).map((e) => ({
-      type: e.type, title: e.title, body: e.body, participants: e.participants.map(hide), createdAt: e.createdAt,
-    })),
+    scope,
+    meet: { slug: p.meet.slug, title: p.meet.title, organizer: p.meet.organizer, place: p.meet.place, startDate: p.meet.startDate },
+    competitions: p.competitions.map((c) => {
+      const s = readSnapshot(c);
+      return {
+        slug: c.slug, title: c.title, kind: s.kind, weapon: s.weapon, gender: s.gender, category: s.category,
+        label: competitionLabel(s.weapon, s.gender, s.category), date: s.date, closed: c.closedAt !== null,
+        importedAt: c.importedAt, view: publicSnapshot(s, hide),
+      };
+    }),
+    followed: followedOf(b, p.meet, snapshotUniverse(snapshotsOf(p)), deviceHash),
+    events: listRecentEvents(b.db, [...byId.keys()], RECENT_EVENTS).map((e) => {
+      const c = byId.get(e.competitionId) as CompetitionRow;
+      return {
+        type: e.type, title: e.title, body: e.body, participants: e.participants.map(hide),
+        competition: { slug: c.slug, title: c.title }, createdAt: e.createdAt,
+      };
+    }),
   };
 }
 
-// Remplace l'ensemble suivi par l'appareil. Clés et clubs absents du dernier import ignorés.
+// Remplace les suivis de l'appareil compris dans l'univers de la page ; clés, clubs et arbitres hors univers ignorés.
 // device : appelé seulement si la demande est valide (crée l'appareil au besoin).
-export function setFollows(b: Base, slug: string, device: () => string, input: { participants: string[]; clubs: string[] }): Followed {
-  const row = bySlug(b, slug);
-  if (input.participants.length + input.clubs.length > MAX_FOLLOWS) throw new InvalidInputError('follows');
-  const s = readSnapshot(row);
-  const hide = hider(row);
-  const byPublic = new Map(s ? [...snapshotParticipants(s)].map((k) => [hide(k), k] as const) : []);
-  const clubs = new Set(s ? snapshotClubs(s) : []);
+export function setFollows(b: Base, scope: Scope, slug: string, device: () => string,
+  input: { participants: string[]; clubs: string[]; referees: string[] }): Followed {
+  const p = page(b, scope, slug);
+  if (input.participants.length + input.clubs.length + input.referees.length > MAX_FOLLOWS) throw new InvalidInputError('follows');
+  const u = snapshotUniverse(snapshotsOf(p));
+  const hide = (k: string) => opaqueKey(p.meet.salt, k);
+  const participants = new Map([...u.participants].map((k) => [hide(k), k] as const));
+  const referees = new Map([...u.referees].map((k) => [hide(k), k] as const));
   const follows: FollowRow[] = [];
-  for (const p of new Set(input.participants)) {
-    const key = byPublic.get(p);
+  for (const k of new Set(input.participants)) {
+    const key = participants.get(k);
     if (key !== undefined) follows.push({ kind: 'participant', value: key });
   }
-  for (const c of new Set(input.clubs)) if (clubs.has(c)) follows.push({ kind: 'club', value: c });
+  for (const c of new Set(input.clubs)) if (u.clubs.has(c)) follows.push({ kind: 'club', value: c });
+  for (const k of new Set(input.referees)) {
+    const key = referees.get(k);
+    if (key !== undefined) follows.push({ kind: 'referee', value: key });
+  }
   const deviceHash = device();
-  transaction(b.db, () => replaceDeviceFollows(b.db, deviceHash, row.id, follows, nowIso(b)));
-  return followedOf(b, row, deviceHash);
+  transaction(b.db, () => replaceDeviceFollows(b.db, deviceHash, p.meet.id, inUniverse(u), follows, nowIso(b)));
+  return followedOf(b, p.meet, u, deviceHash);
 }

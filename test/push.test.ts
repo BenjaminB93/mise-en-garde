@@ -55,9 +55,9 @@ test('isPushKeys : p256dh = 65 octets commençant par 4, auth = 16 octets, base6
   assert.equal(isPushKeys('', ''), false);
 });
 
-test('eventPayload : titre et texte de l\'événement, page de la compétition', () => {
+test('eventPayload : titre et texte de l\'événement, page de l\'épreuve', () => {
   assert.deepEqual(eventPayload('abc', { key: 'poule:t1-p4:lic:1', title: 'DUPONT Jean', body: 'Poule 4, piste 3, 9 h 30' }),
-    { title: 'DUPONT Jean', body: 'Poule 4, piste 3, 9 h 30', tag: 'abc:poule:t1-p4:lic:1', open: '/c/abc' });
+    { title: 'DUPONT Jean', body: 'Poule 4, piste 3, 9 h 30', tag: 'abc:poule:t1-p4:lic:1', open: '/e/abc' });
 });
 
 // ---------- API ----------

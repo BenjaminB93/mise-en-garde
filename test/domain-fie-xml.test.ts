@@ -314,6 +314,225 @@ test('classement de tête ignoré tant que la finale n\'est pas jouée', () => {
   assert.deepEqual(parseFieXml(xml('Statut="V"')).finalRanking, [{ participant: 'lic:L2', rank: 1 }, { participant: 'lic:L1', rank: 2 }]);
 });
 
+// --- Identité de l'épreuve et arbitres ---
+
+test('identité : ID fédéral, organisateur et lieu ; null si absent, vide ou zéros', () => {
+  const head = (a: string) => parseFieXml(`<CompetitionIndividuelle ${a}/>`);
+  const s = head('ID=" 123 " Organisateur="  Club X  " Lieu="Salle Y"');
+  assert.deepEqual([s.federationId, s.organizer, s.place], ['123', 'Club X', 'Salle Y']);
+  for (const a of ['', 'ID="" Organisateur="" Lieu="  "', 'ID="0"', 'ID="0000"']) {
+    const e = head(a);
+    assert.deepEqual([e.federationId, e.organizer, e.place], [null, null, null], a);
+  }
+  assert.equal(head('ID="0100"').federationId, '0100');
+});
+
+test('arbitres de tête : clé par licence, sinon ID ; jamais de date de naissance', () => {
+  const s = parseFieXml(`<CompetitionIndividuelle><Arbitres>
+<Arbitre ID="1" Nom="UN" Prenom="A" Club="C1" Nation="FRA" Licence="L1" DateNaissance="01.01.1990"/>
+<Arbitre ID="2" Nom="DEUX" Prenom="B" LicenceNat="L2"/>
+<Arbitre ID="3" Nom="TROIS" Prenom="C" IdOrigine="L3"/>
+<Arbitre ID="4" Nom="QUATRE" Prenom="D"/>
+<Arbitre Nom="SANS ID"/>
+</Arbitres></CompetitionIndividuelle>`);
+  assert.deepEqual(s.referees, [
+    { key: 'arb:L1', lastName: 'UN', firstName: 'A', club: 'C1', nation: 'FRA' },
+    { key: 'arb:L2', lastName: 'DEUX', firstName: 'B', club: null, nation: null },
+    { key: 'arb:L3', lastName: 'TROIS', firstName: 'C', club: null, nation: null },
+    { key: 'arbid:4', lastName: 'QUATRE', firstName: 'D', club: null, nation: null },
+  ]);
+});
+
+test('affectations d\'arbitres : REF vers la clé de tête, REF inconnue, Role P/A/V sinon null', () => {
+  const s = parseFieXml(`<CompetitionIndividuelle>
+<Tireurs><Tireur ID="1" Licence="L1"/><Tireur ID="2" Licence="L2"/></Tireurs>
+<Arbitres><Arbitre ID="7" Licence="A7"/></Arbitres>
+<Phases><TourDePoules><Poule ID="1"><Arbitre REF="7" Role="p"/><Arbitre REF="99" Role="A"/><Arbitre/><Tireur REF="1"/><Tireur REF="2"/></Poule></TourDePoules>
+<PhaseDeTableaux><SuiteDeTableaux ID="A"><Tableau ID="A2" Taille="2">
+<Match ID="1"><Arbitre REF="7" Role="V"/><Arbitre REF="7" Role="Arbitre"/><Tireur REF="1"/><Tireur REF="2"/></Match>
+<Match ID="2"><Tireur REF="1"/><Tireur REF="2"/></Match>
+</Tableau></SuiteDeTableaux></PhaseDeTableaux></Phases></CompetitionIndividuelle>`);
+  assert.deepEqual(s.pools[0]!.referees, [{ referee: 'arb:A7', role: 'P' }, { referee: 'arbid:99', role: 'A' }]);
+  const [m1, m2] = s.brackets[0]!.matches;
+  assert.deepEqual(m1!.referees, [{ referee: 'arb:A7', role: 'V' }, { referee: 'arb:A7', role: null }]);
+  assert.deepEqual(m2!.referees, []);
+});
+
+test('anciennes fixtures : arbitres de tête, Role « Arbitre » non reconnu, tableaux vides sans affectation', () => {
+  const base = load('base-individuel.xml');
+  assert.deepEqual(base.referees.map((r) => r.key), ['arbid:1', 'arbid:2', 'arbid:3', 'arbid:4']);
+  assert.equal(base.federationId, '1');
+  assert.equal(base.organizer, null);
+  const s = load('individuel-poules.xml');
+  assert.deepEqual(s.pools.map((p) => p.referees), [[{ referee: 'arbid:1', role: null }], [{ referee: 'arbid:3', role: null }]]);
+  assert.ok(allMatches(load('individuel-tableau.xml')).every((m) => Array.isArray(m.referees)));
+});
+
+// --- Captures réelles anonymisées : BellePoule (12 étapes d'une même épreuve) ---
+
+const BP = ['01-appel', '02-presents', '03-poules-arbitre-piste-heure', '04-poules-en-cours', '05-poules-finies-avant-classement',
+  '06-poules-finies-avec-classement', '07-tableau', '08-tableau-pistes-arbitres-heure', '09-tableau-tour-suivant',
+  '10-tableau-fini-avant-classement', '11-tableau-fini-avec-classement', '12-competition-finie'];
+const bp = BP.map((n) => load(`bellepoule/${n}.cotcot`));
+const bpAt = (step: number) => bp[step - 1]!;
+const ARB = 'arb:900109';
+
+test('BellePoule : identité de l\'épreuve, UTF-8, arbitre de tête', () => {
+  for (const s of bp) {
+    assert.equal(s.federationId, '900003');
+    assert.equal(s.organizer, 'Club Organisateur Épée');
+    assert.equal(s.place, 'Gymnase Exemple');
+    assert.equal(s.title, 'Championnat départemental exemple');
+    assert.equal(s.category, 'M13');
+    assert.deepEqual(s.referees, [{ key: ARB, lastName: 'INDIA', firstName: 'Chloé', club: 'CLUB EXEMPLE E', nation: 'FRA' }]);
+  }
+  assert.equal(bpAt(1).fencers.length, 8);
+  assert.ok(bpAt(1).fencers.some((f) => f.firstName === 'Élodie'));
+});
+
+test('BellePoule : clés stables sur les 12 captures', () => {
+  const sorted = (xs: string[]) => [...xs].sort();
+  const fencerKeys = sorted(bpAt(1).fencers.map((f) => f.key));
+  // L'ID interne d'un tireur change entre l'appel (licence) et les poules (numéro) : la clé repose sur la licence.
+  for (const s of bp) assert.deepEqual(sorted(s.fencers.map((f) => f.key)), fencerKeys);
+
+  const poolShape = (s: Snapshot) => s.pools.map((p) => [p.key, p.participants, p.matches.map((m) => m.key), p.referees]);
+  for (const s of bp.slice(3)) assert.deepEqual(poolShape(s), poolShape(bpAt(3)));
+  assert.deepEqual(bpAt(3).pools.map((p) => p.key), ['t1-p1', 't1-p2']);
+
+  const bracketKeys = (s: Snapshot) => s.brackets.flatMap((b) => b.matches.map((m) => m.key));
+  assert.deepEqual(bracketKeys(bpAt(7)), ['0-A8-m1', '0-A8-m2', '0-A8-m3', '0-A8-m4', '0-A4-m1', '0-A4-m2', '0-A2-m1']);
+  for (const s of bp.slice(7)) assert.deepEqual(bracketKeys(s), bracketKeys(bpAt(7)));
+
+  // Un match garde sa clé une fois ses deux tireurs connus.
+  const sidesByKey = (s: Snapshot) => new Map(allMatches(s).map((m) => [m.key, m.sides.map((sd) => sd.participant).join('|')]));
+  const later = sidesByKey(bpAt(12));
+  for (const s of bp) for (const [k, v] of sidesByKey(s)) if (v.split('|').every(Boolean)) assert.equal(later.get(k), v, k);
+  for (const s of bp) {
+    const keys = allMatches(s).map((m) => m.key);
+    assert.equal(new Set(keys).size, keys.length, 'clés uniques');
+  }
+});
+
+test('BellePoule : match non joué (Tireur REF sans Score) sans vainqueur, poule terminée ensuite', () => {
+  const p3 = bpAt(3).pools;
+  for (const m of p3.flatMap((p) => p.matches)) {
+    assert.equal(m.winner, null);
+    assert.ok(m.sides.every((sd) => sd.participant !== null && sd.score === null && sd.status === null));
+  }
+  const [q1, q2] = bpAt(4).pools;
+  assert.ok(q1!.matches.every((m) => m.winner !== null), 'poule 1 finie');
+  assert.ok(q2!.matches.every((m) => m.winner === null), 'poule 2 pas commencée');
+  assert.equal(q2!.matches.length, 6);
+  assert.ok(bpAt(5).pools.every((p) => p.matches.every((m) => m.winner !== null)));
+});
+
+test('BellePoule : Statut Q posé dès les poules, RangFinal seulement après classement', () => {
+  for (const step of [3, 4, 5]) {
+    const rr = bpAt(step).roundResults;
+    assert.equal(rr.length, 7);
+    assert.ok(rr.every((r) => r.round === 1 && r.status === 'Q' && r.rank === null), `capture ${step}`);
+  }
+  const ranks = bpAt(6).roundResults.map((r) => r.rank).sort((a, b) => a! - b!);
+  assert.deepEqual(ranks, [1, 2, 3, 4, 5, 6, 7]);
+});
+
+test('BellePoule : arbitres de poule et de match sans Role, piste et heure', () => {
+  const [p1, p2] = bpAt(3).pools;
+  assert.deepEqual(p1!.referees, []);
+  assert.deepEqual(p2!.referees, [{ referee: ARB, role: null }]);
+  assert.equal(p2!.piste, '2');
+  assert.deepEqual(p2!.schedule, { date: '2026-11-25', time: '21:45' });
+
+  const m = (step: number, key: string) => allMatches(bpAt(step)).find((x) => x.key === key)!;
+  assert.deepEqual(m(7, '0-A8-m2').referees, []);
+  assert.equal(m(7, '0-A8-m2').piste, null);
+  assert.deepEqual(m(8, '0-A8-m2').referees, [{ referee: ARB, role: null }]);
+  assert.equal(m(8, '0-A8-m2').piste, '1');
+  assert.deepEqual(m(8, '0-A8-m2').schedule, { date: '2026-11-25', time: '22:00' });
+  assert.deepEqual(m(9, '0-A4-m1').referees, [{ referee: ARB, role: null }]);
+  assert.equal(m(9, '0-A4-m1').winner, null);
+  // Exempt du premier tableau : Statut V posé par BellePoule.
+  assert.equal(m(7, '0-A8-m1').winner, m(7, '0-A8-m1').sides[0].participant);
+});
+
+test('BellePoule : classement final seulement dans la dernière capture', () => {
+  for (const s of bp.slice(0, 11)) assert.deepEqual(s.finalRanking, []);
+  const fin = bpAt(12);
+  assert.equal(fin.finalRanking.length, 7);
+  assert.equal(fin.finalRanking[0]!.participant, bracket(fin, '0-A2').matches[0]!.winner);
+});
+
+// --- Captures réelles anonymisées : Engarde ---
+
+test('Engarde : inscription et résultats de la même épreuve partagent l\'ID fédéral', () => {
+  const ins = load('engarde/inscription-hm15.xml');
+  const hm = load('engarde/resultats-hm15.xml');
+  const dm = load('engarde/resultats-dm15.xml');
+  assert.equal(ins.federationId, '900001');
+  assert.equal(hm.federationId, ins.federationId);
+  assert.equal(dm.federationId, '900002');
+  // Inscription : TitreLong avec espaces de tête, ni organisateur ni lieu.
+  assert.match(decodeXmlBytes(bytes('engarde/inscription-hm15.xml')), /TitreLong="  Circuit exemple"/);
+  assert.equal(ins.title, 'Circuit exemple');
+  assert.deepEqual([ins.organizer, ins.place], [null, null]);
+  assert.equal(hm.title, 'Circuit exemple M15 Hommes');
+  assert.deepEqual([hm.organizer, hm.place], ['Club Organisateur Epee', 'Gymnase Exemple']);
+  assert.deepEqual([dm.title, dm.gender, dm.category], ['Circuit exemple M15 Dames', 'F', 'M15']);
+  // Même tireurs (licences) entre inscription et résultats.
+  const keys = (s: Snapshot) => s.fencers.map((f) => f.key).sort();
+  assert.ok(keys(ins).every((k) => keys(hm).includes(k)));
+  // Fichiers en ISO-8859-1 réel.
+  assert.throws(() => new TextDecoder('utf-8', { fatal: true }).decode(bytes('engarde/resultats-hm15.xml')));
+  assert.ok(hm.referees.some((r) => r.firstName === 'Amélie'));
+});
+
+test('Engarde : arbitres de tête, de poule et de match avec Role', () => {
+  const ins = load('engarde/inscription-hm15.xml');
+  assert.deepEqual(ins.referees.map((r) => r.key), ['arb:900125', 'arb:900126', 'arb:900127', 'arb:900128', 'arb:900129']);
+
+  const hm = load('engarde/resultats-hm15.xml');
+  assert.equal(hm.referees.length, 10);
+  assert.ok(hm.referees.some((r) => r.key === 'arbid:15'), 'arbitre sans licence : clé par ID');
+  assert.ok(hm.referees.some((r) => r.key === 'arb:900127'), 'arbitre avec IdOrigine');
+  assert.deepEqual(hm.pools.map((p) => p.referees), [
+    [{ referee: 'arbid:12', role: 'P' }, { referee: 'arbid:20', role: 'A' }],
+    [{ referee: 'arbid:15', role: 'P' }, { referee: 'arbid:13', role: 'A' }],
+    [{ referee: 'arb:900127', role: 'P' }, { referee: 'arb:900125', role: 'A' }],
+  ]);
+  const semi = bracket(hm, 'SuiteTab_A-A4').matches[0]!;
+  assert.deepEqual(semi.referees, [{ referee: 'arbid:22', role: 'P' }, { referee: 'arbid:21', role: 'A' }], 'REF absente de la tête');
+  assert.equal(semi.piste, '1');
+  const bye = bracket(hm, 'SuiteTab_A-A32').matches[0]!;
+  assert.deepEqual(bye.referees, []);
+
+  const dm = load('engarde/resultats-dm15.xml');
+  assert.deepEqual(dm.pools[0]!.referees, [{ referee: 'arb:900126', role: 'P' }, { referee: 'arb:900129', role: 'A' }]);
+  // Arbitre inscrit sur les deux épreuves : même clé.
+  assert.ok(ins.referees.some((r) => r.key === 'arb:900126'));
+  assert.equal(dm.finalRanking.length, 6);
+});
+
+// --- Plusieurs tours de poules (fichier construit) ---
+
+test('plusieurs tours de poules : poules et classements par tour, puis tableau', () => {
+  const s = load('plusieurs-tours.xml');
+  assert.deepEqual([s.federationId, s.organizer, s.place], ['900004', 'Club Organisateur Fleuret', 'Salle Exemple']);
+  assert.deepEqual(s.pools.map((p) => [p.key, p.round, p.number]), [['t1-p1', 1, 1], ['t1-p2', 1, 2], ['t2-p1', 2, 1]]);
+  assert.deepEqual(s.pools.map((p) => p.matches.length), [3, 3, 6]);
+  assert.ok(s.pools.every((p) => p.matches.every((m) => m.winner !== null)));
+  const byRound = (round: number) => s.roundResults.filter((r) => r.round === round).map((r) => [r.participant, r.rank, r.status]);
+  assert.deepEqual(byRound(1), [
+    ['lic:910001', 1, 'Q'], ['lic:910004', 2, 'Q'], ['lic:910002', 3, 'Q'], ['lic:910005', 4, 'Q'], ['lic:910003', 5, 'N'], ['lic:910006', 6, 'N'],
+  ]);
+  assert.deepEqual(byRound(2), [['lic:910004', 1, 'Q'], ['lic:910001', 2, 'Q'], ['lic:910005', 3, 'Q'], ['lic:910002', 4, 'Q']]);
+  assert.deepEqual(s.pools[2]!.referees, [{ referee: 'arb:910101', role: 'P' }, { referee: 'arbid:2', role: 'A' }]);
+  const a4 = bracket(s, 'A-A4');
+  assert.deepEqual(a4.matches[0]!.referees, [{ referee: 'arb:910101', role: 'P' }, { referee: 'arbid:2', role: 'V' }]);
+  assert.deepEqual(a4.matches.map((m) => m.winner), [null, null]);
+  assert.deepEqual(s.finalRanking, []);
+});
+
 // --- Sécurité et erreurs ---
 
 test('DOCTYPE avec entités internes (billion laughs) : jamais expansées', () => {
