@@ -11,8 +11,8 @@ data/
 
 node_modules/
 
-# Notes de travail locales (environnement perso)
-CLAUDE.md
+# Consignes personnelles pour Claude Code (environnement perso) ; CLAUDE.md, lui, est public
+CLAUDE.local.md
 
 # Fichiers de compétition réels (données personnelles) : jamais commités
 fichiers-reels/
