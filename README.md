@@ -135,43 +135,7 @@ Puis ouvrir le site sur un téléphone, se connecter avec le compte organisateur
 
 ## Dépôt automatique des fichiers
 
-Un programme (par exemple un script qui reçoit les fichiers du logiciel de gestion par FTP) peut importer à la place de l'organisateur :
-
-1. Dans l'espace organisateur, section « Dépôt automatique » : créer une clé et la copier (elle n'est affichée qu'une fois).
-2. Le programme envoie chaque fichier en `POST /api/ingest`, octets bruts du fichier dans le corps, avec `Authorization: Bearer <clé>`.
-
-Le fichier suit exactement le même chemin qu'un import manuel : il rejoint les compétitions de l'organisateur de la clé et déclenche les mêmes notifications. La clé ne donne accès à rien d'autre ; la révoquer dans la même section si elle a fuité. Une clé par programme ou par poste permet d'en révoquer une sans toucher aux autres.
-
-| Réponse | Sens | Que faire |
-| ------- | ---- | --------- |
-| `200` | Importé (`action` : `created` ou `updated`) | Rien |
-| `409` `older_file` | Moins de matchs finis que l'état publié (ancienne sauvegarde ?) | Journaliser ; `?force=1` remplace quand même l'état publié |
-| `409` `closed` | Épreuve clôturée | La rouvrir dans l'espace organisateur |
-| `400` `invalid_xml` / `unsupported_format` | Fichier illisible ou pas au format XML FIE | Journaliser |
-| `401` | Clé absente, inconnue ou révoquée | Vérifier la clé |
-| `413` | Fichier de plus de 8 Mo | Journaliser |
-
-Exemple en Python (bibliothèque standard seule) :
-
-```python
-import json, urllib.error, urllib.parse, urllib.request
-from pathlib import Path
-
-URL = "https://paris.exemple.fr/api/ingest"
-KEY = "clé copiée depuis l'espace organisateur"   # à lire depuis un fichier ou une variable d'environnement
-
-def deposer(fichier: Path) -> None:
-    req = urllib.request.Request(URL, data=fichier.read_bytes(), method="POST", headers={
-        "Authorization": f"Bearer {KEY}",
-        "Content-Type": "application/xml",
-        "X-File-Name": urllib.parse.quote(fichier.name),
-    })
-    try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            print(fichier.name, json.load(r)["action"])
-    except urllib.error.HTTPError as e:
-        print(fichier.name, e.code, e.read().decode(errors="replace"))
-```
+Un programme (par exemple un script qui reçoit les fichiers du logiciel de gestion par FTP) peut importer à la place d'un organisateur, avec une clé de dépôt que celui-ci crée dans son espace (section « Dépôt automatique »). Le format de l'appel (`POST /api/ingest`), les réponses à traiter et un exemple de script sont dans la page d'aide du site, section « Écrire le programme de dépôt » (`/aide#depot-programme`, modèle [src/http/pages/aide.html](src/http/pages/aide.html)).
 
 ## Mettre à jour
 

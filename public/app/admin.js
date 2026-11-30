@@ -310,7 +310,8 @@ export class AdminApp extends Component {
       <h2 class="h2" id="keys-title">Dépôt automatique</h2>
       <p class="small muted">Une clé de dépôt permet à un programme (par exemple le script qui reçoit les fichiers par FTP) d’importer des fichiers
         dans ce compte, comme le bouton « Importer des fichiers ». Elle ne donne accès à rien d’autre. Adresse de dépôt :
-        <code class="prewrap">${ingestUrl()}</code></p>
+        <code class="prewrap">${ingestUrl()}</code>.
+        <a class="linkbtn" href="/aide#depot-programme">Comment déposer un fichier</a></p>
       ${k.error ? html`<p class="alert small" role="alert">${k.error}</p>` : null}
       ${k.created ? html`<div class="ok-box stack-tight" role="status">
         <p class="small">Clé « ${k.created.label} » créée. La copier maintenant : elle ne sera plus jamais affichée.</p>
