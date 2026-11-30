@@ -261,6 +261,7 @@ export class PublicPage extends Component {
       </div>` : allClosed ? html`<p class="banner" role="status">Compétition clôturée : plus aucune mise à jour.</p>` : null}
       ${st.competitions.length === 0 ? html`<div class="card"><p class="h2">Aucune épreuve publiée</p></div>` : this.renderTabs(tab, focus, mine)}
       <p class="faint small" aria-live="polite">${st.saving ? 'Enregistrement des suivis…' : ''}</p>
+      <p class="footer small"><a href="/aide">Aide : suivre, notifications, iPhone</a></p>
     </main>`;
   }
 
@@ -319,7 +320,8 @@ export class PublicPage extends Component {
       return html`<div class="card stack-tight">
         <p class="h3">Notifications sur iPhone ou iPad</p>
         <p class="small">Ajouter d’abord ce site à l’écran d’accueil : bouton Partager, puis « Sur l’écran d’accueil ».
-          Rouvrir ensuite la page depuis la nouvelle icône, choisir les tireurs ou arbitres à suivre et activer les notifications.</p>
+          Rouvrir ensuite la page depuis la nouvelle icône, choisir les tireurs ou arbitres à suivre et activer les notifications.
+          <a class="linkbtn" href="/aide#iphone">Détails</a></p>
       </div>`;
     }
     if (st.push === 'denied') {

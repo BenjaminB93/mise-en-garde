@@ -7,12 +7,14 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Db } from '../db/index.ts';
+import { APP_INFO } from '../app-info.ts';
 import { HashBusyError } from '../infra/secrets.ts';
 import type { Push } from '../ports.ts';
 import { AppError } from '../usecases/context.ts';
 import { MAX_IMPORT_BYTES } from '../usecases/import.ts';
 import { type AuthEnv, type Limits, createAuthRoutes, sessionMiddleware } from './auth.ts';
 import { createAdminRoutes } from './competitions.ts';
+import { renderHelpPage } from './help-page.ts';
 import { createIngestRoutes } from './ingest.ts';
 import { createPublicRoutes } from './public.ts';
 import { createPushRoutes } from './push.ts';
@@ -129,6 +131,13 @@ export function createApp(deps: AppDeps): Hono {
     app.get(`${prefix}/:slug`, publicPage);
     app.get(`${prefix}/:slug/`, publicPage);
   }
+
+  // Aide et « À propos », pour tous : générée une fois au démarrage.
+  const help = renderHelpPage(APP_INFO);
+  app.get('/aide', (c) => {
+    c.header('Cache-Control', 'no-cache');
+    return c.html(help);
+  });
 
   // Fichiers statiques revalidés à chaque chargement (304 via ETag si inchangés) : sans Cache-Control, le navigateur
   // garde les modules JS selon sa propre heuristique et une mise à jour reste invisible après actualisation.

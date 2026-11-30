@@ -1,0 +1,163 @@
+<!doctype html>
+<!-- Modèle de la page /aide, servi par src/http/app.ts qui remplace {{version}}, {{license}} et {{source}}.
+     Les noms de boutons et d'onglets sont écrits tels qu'à l'écran : à relire à chaque changement d'interface. -->
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#FFFFFF">
+  <title>Aide – Mise en garde</title>
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+  <link rel="stylesheet" href="/app/style.css">
+</head>
+<body>
+<main class="page doc">
+  <header class="stack-tight">
+    <h1 class="h1">Aide</h1>
+    <p class="muted">Mise en garde suit des compétitions d’escrime : poules, tableaux, résultats et arbitrages, avec une notification sur le téléphone
+      quand un tireur, une équipe ou un arbitre suivi est concerné. Aucun compte n’est nécessaire pour suivre.</p>
+  </header>
+
+  <nav class="card" aria-label="Sommaire">
+    <ul>
+      <li><a href="#suivre">Suivre une compétition</a>
+        <ul>
+          <li><a href="#lien">Ouvrir le lien</a></li>
+          <li><a href="#choisir">Choisir qui suivre</a></li>
+          <li><a href="#notifications">Recevoir les notifications</a></li>
+          <li><a href="#iphone">Sur iPhone ou iPad</a></li>
+          <li><a href="#lire">Lire la page</a></li>
+        </ul></li>
+      <li><a href="#organiser">Organiser</a>
+        <ul>
+          <li><a href="#compte">Compte organisateur</a></li>
+          <li><a href="#importer">Importer les fichiers</a></li>
+          <li><a href="#rangement">Compétitions et épreuves</a></li>
+          <li><a href="#partager">Partager les liens</a></li>
+          <li><a href="#annonces">Envoyer une annonce</a></li>
+          <li><a href="#cloturer">Clôturer</a></li>
+          <li><a href="#depot">Dépôt automatique</a></li>
+        </ul></li>
+      <li><a href="#apropos">À propos</a></li>
+    </ul>
+  </nav>
+
+  <section class="stack" aria-labelledby="suivre">
+    <h2 class="h2" id="suivre">Suivre une compétition</h2>
+
+    <h3 class="h3" id="lien">Ouvrir le lien</h3>
+    <p>L’organisateur partage un lien. Il en existe deux sortes, qui montrent les mêmes informations :</p>
+    <ul>
+      <li><strong>Lien de la compétition</strong> : toutes les épreuves (armes, catégories) du week-end. Pratique pour un coach ou un arbitre.</li>
+      <li><strong>Lien d’une épreuve</strong> : une seule épreuve, par exemple « Épée hommes M15 ». Pratique pour la famille d’un tireur.
+        Le lien « Voir toute la compétition » mène à la compétition entière.</li>
+    </ul>
+    <p>Garder ce lien : il n’apparaît nulle part ailleurs. Le plus simple est de l’ajouter aux favoris ou à l’écran d’accueil.</p>
+
+    <h3 class="h3" id="choisir">Choisir qui suivre</h3>
+    <ul>
+      <li>Onglet <strong>Tireurs</strong> (ou <strong>Équipes</strong>) : cocher les tireurs ou équipes à suivre. Le champ <strong>Rechercher</strong> filtre par nom.</li>
+      <li>Pour tout un club : le choisir dans la liste <strong>Club</strong>, puis cocher <strong>Suivre tout le club</strong>. Les inscrits ajoutés plus tard
+        sont suivis aussi ; les arbitres du club ne le sont pas.</li>
+      <li>Onglet <strong>Arbitres</strong> : cocher les arbitres à suivre, pour connaître leurs affectations.</li>
+    </ul>
+    <p>Les choix sont enregistrés tout seuls sur cet appareil et valent pour toute la compétition, quel que soit le lien utilisé.
+      Ils restent propres à l’appareil et au navigateur : sur un autre téléphone, il faut les refaire.</p>
+
+    <h3 class="h3" id="notifications">Recevoir les notifications</h3>
+    <ol>
+      <li>Toucher <strong>Activer les notifications</strong> en haut de la page, puis accepter la demande du navigateur.</li>
+      <li>Vérifier avec <strong>Envoyer une notification de test</strong>.</li>
+    </ol>
+    <p>Une notification arrive pour : les poules publiées (piste, heure), les poules terminées, le classement après les poules, les matchs de tableau
+      annoncés avec une piste ou une heure, les résultats de tableau, le classement final, les affectations des arbitres suivis, et les annonces de
+      l’organisateur. Quand beaucoup de mises à jour arrivent d’un coup, elles sont regroupées en une seule notification.</p>
+    <p>Si le navigateur affiche « Notifications bloquées » : les autoriser pour ce site dans les réglages du navigateur, puis recharger la page.
+      <strong>Désactiver</strong> arrête les notifications sur cet appareil.</p>
+
+    <h3 class="h3" id="iphone">Sur iPhone ou iPad</h3>
+    <p>Safari n’envoie de notifications qu’aux sites ajoutés à l’écran d’accueil (iOS 16.4 ou plus récent) :</p>
+    <ol>
+      <li>Ouvrir le lien dans <strong>Safari</strong>.</li>
+      <li>Toucher le bouton <strong>Partager</strong>, puis <strong>Sur l’écran d’accueil</strong>.</li>
+      <li>Rouvrir la page <strong>depuis la nouvelle icône</strong>, choisir qui suivre, puis toucher <strong>Activer les notifications</strong>.</li>
+    </ol>
+    <p>Les suivis cochés dans Safari avant l’ajout ne sont pas repris par l’icône : les cocher à nouveau depuis l’icône.</p>
+
+    <h3 class="h3" id="lire">Lire la page</h3>
+    <ul>
+      <li><strong>Mes suivis</strong> : prochain match, piste et heure, résultats des tireurs suivis ; affectations des arbitres suivis.</li>
+      <li><strong>Poules</strong> et <strong>Tableau</strong> : toutes les poules et tous les tableaux de l’épreuve choisie, avec pistes, heures et scores.</li>
+      <li><strong>Actualité</strong> : les dernières mises à jour, les plus récentes en haut.</li>
+      <li>Une annonce de l’organisateur s’affiche en tête de page, encadrée de vert.</li>
+      <li>Sur le lien de la compétition, la liste <strong>Épreuve</strong> choisit l’épreuve affichée.</li>
+    </ul>
+    <p>La page se met à jour seule tant qu’elle est ouverte. Les informations dépendent des fichiers envoyés par l’organisateur : un léger décalage
+      avec la salle est normal.</p>
+  </section>
+
+  <section class="stack" aria-labelledby="organiser">
+    <h2 class="h2" id="organiser">Organiser</h2>
+
+    <h3 class="h3" id="compte">Compte organisateur</h3>
+    <p>L’espace organisateur est à l’adresse du site, sans rien après (<a href="/">page d’accueil</a>). Les comptes sont créés par la personne qui
+      héberge le site. Chaque organisateur ne voit que ses propres compétitions.</p>
+
+    <h3 class="h3" id="importer">Importer les fichiers</h3>
+    <ol>
+      <li>Exporter la compétition depuis le logiciel de gestion (Engarde, BellePoule…) au format XML FIE (<code>.xml</code>, ou <code>.cotcot</code> pour BellePoule).</li>
+      <li>Toucher <strong>Importer des fichiers</strong> et choisir un ou plusieurs fichiers (8 Mo au plus chacun).</li>
+      <li>Recommencer au fil de la journée : après les poules, à chaque tour de tableau. Chaque fichier remplace l’état publié de son épreuve et
+        n’envoie que les notifications nouvelles. Réimporter le même fichier n’envoie rien.</li>
+    </ol>
+    <p>Si un fichier semble plus ancien que l’état publié (moins de matchs finis, ou un fichier d’inscriptions après les poules), l’appli demande
+      confirmation : <strong>Importer quand même</strong> remplace l’état publié, <strong>Ignorer</strong> ne change rien.</p>
+
+    <h3 class="h3" id="rangement">Compétitions et épreuves</h3>
+    <ul>
+      <li>Une <strong>épreuve</strong> = une arme, un sexe, une catégorie : un fichier importé.</li>
+      <li>Une <strong>compétition</strong> regroupe les épreuves d’un même organisateur sur quelques jours. Le rangement est automatique.</li>
+      <li>Si une épreuve est mal rangée : <strong>Déplacer vers…</strong> sur l’épreuve. Elle reste ensuite où elle a été mise. Une compétition
+        vidée par un déplacement est fusionnée avec la destination, et son ancien lien continue de fonctionner.</li>
+      <li><strong>Renommer</strong> change le titre affiché de la compétition.</li>
+    </ul>
+
+    <h3 class="h3" id="partager">Partager les liens</h3>
+    <p><strong>Copier le lien de la compétition</strong> et <strong>Copier le lien de l’épreuve</strong> donnent les adresses à envoyer (groupe de
+      messagerie du club, affiche avec QR code…). Ces liens sont secrets : seuls ceux qui les ont reçus trouvent la page.
+      <strong>Ouvrir</strong> montre la page telle que les spectateurs la voient.</p>
+
+    <h3 class="h3" id="annonces">Envoyer une annonce</h3>
+    <ol>
+      <li>Dans la compétition, section <strong>Annonces</strong> : toucher <strong>Écrire une annonce</strong>.</li>
+      <li>Saisir un titre et un message (retard, changement de salle, remise des médailles…), puis <strong>Envoyer à … suiveurs</strong>.</li>
+    </ol>
+    <p>L’annonce part en notification à tous les appareils qui suivent quelqu’un dans la compétition, et s’affiche en tête de ses pages.
+      <strong>Retirer</strong> l’enlève des pages, mais pas des téléphones qui l’ont déjà reçue.</p>
+
+    <h3 class="h3" id="cloturer">Clôturer</h3>
+    <p>À la fin d’une épreuve, <strong>Clôturer</strong> la fige : plus aucun import n’est accepté et la page l’indique. <strong>Rouvrir</strong>
+      annule. Sept jours après la clôture de toutes les épreuves d’une compétition, les suivis des spectateurs sont effacés.</p>
+    <p><strong>Supprimer</strong> efface définitivement une épreuve ou une compétition entière, avec ses suivis et son historique.</p>
+
+    <h3 class="h3" id="depot">Dépôt automatique</h3>
+    <p>Un programme peut importer les fichiers à la place de l’organisateur, par exemple le script qui reçoit les fichiers du logiciel de
+      gestion par FTP. Il lui faut une <strong>clé de dépôt</strong> :</p>
+    <ol>
+      <li>Dans l’espace organisateur, section <strong>Dépôt automatique</strong> : donner un nom à la clé, puis <strong>Créer une clé</strong>.</li>
+      <li><strong>Copier la clé</strong> et la donner à la personne qui gère le programme. Elle ne sera plus jamais affichée.</li>
+    </ol>
+    <p>Les fichiers envoyés avec une clé arrivent dans les compétitions du compte qui l’a créée, comme un import manuel. La clé ne permet rien
+      d’autre. En cas de fuite, ou si le programme ne sert plus : <strong>Révoquer</strong>. La date du dernier dépôt montre si le programme
+      fonctionne. Les détails techniques pour écrire le programme sont dans le README du code source.</p>
+  </section>
+
+  <section class="stack" aria-labelledby="apropos">
+    <h2 class="h2" id="apropos">À propos</h2>
+    <p>Mise en garde, version {{version}}. Logiciel libre sous licence {{license}} : son code source est disponible à l’adresse {{source}}.
+      Pas d’argent, pas de publicité ; les spectateurs n’ont pas de compte et ne donnent aucune information personnelle.</p>
+  </section>
+</main>
+</body>
+</html>
