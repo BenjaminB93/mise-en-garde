@@ -15,8 +15,10 @@ BRANCH="${BRANCH:-main}"
 
 cd "$APP_DIR"
 OWNER="$(stat -c %U "$APP_DIR")"
+OWNER_HOME="$(getent passwd "$OWNER" | cut -d: -f6)"
 # Git sous le propriétaire du dépôt : des objets créés par root bloqueraient ses commandes git ensuite.
-as_owner() { runuser -u "$OWNER" -- "$@"; }
+# setpriv plutôt que runuser : pas de session PAM, donc pas deux lignes de journal par appel toutes les 2 minutes.
+as_owner() { setpriv --reuid="$OWNER" --regid="$OWNER" --init-groups env HOME="$OWNER_HOME" "$@"; }
 
 remote="$(as_owner git ls-remote origin "refs/heads/$BRANCH" | cut -f1)"
 [ -n "$remote" ] || { echo "branche $BRANCH introuvable sur origin"; exit 1; }
