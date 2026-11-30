@@ -1,0 +1,12 @@
+# Une vérification de la branche suivie, et un déploiement si elle a changé. Lancé par mise-en-garde-deploy.timer.
+[Unit]
+Description=Déploiement de Mise en garde depuis GitHub
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/mise-en-garde-deploy
+# Un build sur un Pi peut prendre plusieurs minutes.
+TimeoutStartSec=15min

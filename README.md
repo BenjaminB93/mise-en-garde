@@ -29,7 +29,7 @@ Fonctionnement interne, format des fichiers importés, règles métier et piège
 
 - **Une machine allumée en permanence** avec Docker : Raspberry Pi 4 ou 5 (OS **64 bits**), NAS qui fait tourner Docker (Synology Container Manager, QNAP Container Station…), mini-PC ou serveur loué. L'appli tient dans 256 Mo de RAM ; l'image se construit sur la machine (arm64 ou amd64).
 - **Un nom de domaine** qui pointe vers l'adresse IP publique de la connexion : domaine à soi, ou sous-domaine d'un service DNS dynamique (DDNS) si l'IP de la box change (DDNS intégré à la box ou au NAS, DuckDNS…).
-- **Les ports 80 et 443 de la box redirigés vers la machine** (NAT/PAT ou DMZ). Let's Encrypt vérifie le domaine en le joignant sur ces ports : ils restent ouverts en permanence pour le renouvellement du certificat.
+- **Les ports 80 et 443 de la box redirigés vers la machine**, et eux seuls (pas d'« hôte DMZ », qui exposerait aussi SSH et le reste). Let's Encrypt vérifie le domaine en le joignant sur ces ports : ils restent ouverts en permanence pour le renouvellement du certificat.
 - **HTTPS obligatoire** : les navigateurs refusent les notifications Web Push et l'installation sur l'écran d'accueil sans lui.
 
 Vérifier le domaine depuis l'extérieur (téléphone en 4G) : `nslookup paris.exemple.fr` doit donner l'IP publique de la box.
@@ -142,6 +142,8 @@ sudo docker compose up -d --build
 ```
 
 Les migrations de la base s'appliquent au démarrage.
+
+Pour que le serveur suive seul la branche `main` du dépôt GitHub (déploiement quelques minutes après chaque merge, sans port entrant) : [deploy/README.md](deploy/README.md).
 
 ## Sauvegarder
 

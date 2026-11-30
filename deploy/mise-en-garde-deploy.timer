@@ -1,0 +1,10 @@
+# Vérifie la branche suivie 2 minutes après le démarrage, puis 2 minutes après la fin de chaque vérification.
+[Unit]
+Description=Vérification périodique de Mise en garde sur GitHub
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=2min
+
+[Install]
+WantedBy=timers.target
