@@ -1,13 +1,16 @@
 import { eventAudience } from '../domain/audience.ts';
 import type { Snapshot } from '../domain/competition.ts';
 import type { CompetitionEvent } from '../domain/events.ts';
-import { type NotifPayload, DIGEST_FROM, digestPayload, eventPayload } from '../domain/notifications.ts';
-import { type PushSubscriptionRow, deletePushEndpoint, listDevicesPushSubscriptions, listSubscribedFollows } from '../infra/repos.ts';
+import { type NotifPayload, DIGEST_FROM, announcementPayload, digestPayload, eventPayload } from '../domain/notifications.ts';
+import {
+  type AnnouncementRow, type PushSubscriptionRow, deletePushEndpoint, listDevicesPushSubscriptions, listMeetSubscribedDevices, listSubscribedFollows,
+} from '../infra/repos.ts';
 import { opaqueKey } from '../infra/secrets.ts';
 import type { Push } from '../ports.ts';
 import type { Base } from './context.ts';
 
-// Envoi des nouveaux événements d'une épreuve aux abonnés qui suivent, dans son regroupement, un participant, un club ou un arbitre concerné.
+// Envoi des nouveaux événements d'une épreuve, et des annonces de l'organisateur à tous les abonnés qui suivent quelque chose dans la compétition.
+// Événements : envoi aux abonnés qui suivent, dans son regroupement, un participant, un club ou un arbitre concerné.
 // Tag = clé opaque (la clé interne contient la licence).
 
 // Abonnements servis en parallèle ; les notifications d'un même abonnement partent dans l'ordre des événements.
@@ -61,10 +64,17 @@ export function notifyEvents(b: Base, push: Push | undefined, meet: { id: number
   const payloads = (list: CompetitionEvent[]): NotifPayload[] => (list.length >= DIGEST_FROM
     ? [digestPayload(competition.slug, `${meet.title} – ${competition.title}`, list)]
     : list.map((e) => eventPayload(competition.slug, { ...e, key: opaqueKey(meet.salt, e.key) })));
-  const queues: { sub: PushSubscriptionRow; payloads: NotifPayload[] }[] = listDevicesPushSubscriptions(b.db, [...perDevice.keys()])
+  const queues: Queue[] = listDevicesPushSubscriptions(b.db, [...perDevice.keys()])
     .map((s) => ({ sub: s, payloads: payloads(perDevice.get(s.deviceHash) ?? []) }));
 
-  const sendAll = async (q: (typeof queues)[number]) => {
+  return { devices: perDevice.size, done: deliver(b, push, queues, competition.slug) };
+}
+
+type Queue = { sub: PushSubscriptionRow; payloads: NotifPayload[] };
+
+// Envoie chaque file ; un abonnement refusé définitivement est supprimé. label : contexte des erreurs journalisées. Ne rejette jamais.
+async function deliver(b: Base, push: Push, queues: Queue[], label: string): Promise<void> {
+  const sendAll = async (q: Queue) => {
     for (const payload of q.payloads) {
       const result = await push.send(q.sub, payload, 'high');
       if (result === 'gone') {
@@ -73,19 +83,26 @@ export function notifyEvents(b: Base, push: Push | undefined, meet: { id: number
       }
     }
   };
-  const done = (async () => {
-    let next = 0;
-    const worker = async () => {
-      while (next < queues.length) {
-        const q = queues[next++] as (typeof queues)[number];
-        try {
-          await sendAll(q);
-        } catch (err) {
-          console.error(`notifications de ${competition.slug} : ${err instanceof Error ? err.message : String(err)}`);
-        }
+  let next = 0;
+  const worker = async () => {
+    while (next < queues.length) {
+      const q = queues[next++] as Queue;
+      try {
+        await sendAll(q);
+      } catch (err) {
+        console.error(`notifications de ${label} : ${err instanceof Error ? err.message : String(err)}`);
       }
-    };
-    await Promise.all(Array.from({ length: Math.min(PARALLEL_ENDPOINTS, queues.length) }, worker));
-  })();
-  return { devices: perDevice.size, done };
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(PARALLEL_ENDPOINTS, queues.length) }, worker));
+}
+
+// Annonce envoyée à tous les appareils abonnés qui suivent au moins un tireur, club ou arbitre de la compétition.
+export function notifyAnnouncement(b: Base, push: Push | undefined, meet: { id: number; slug: string }, a: AnnouncementRow): Fanout {
+  if (!push) return NONE;
+  const devices = listMeetSubscribedDevices(b.db, meet.id);
+  if (devices.length === 0) return NONE;
+  const payload = announcementPayload(meet.slug, a);
+  const queues = listDevicesPushSubscriptions(b.db, devices).map((sub) => ({ sub, payloads: [payload] }));
+  return { devices: devices.length, done: deliver(b, push, queues, meet.slug) };
 }

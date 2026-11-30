@@ -1,8 +1,8 @@
 import { type Kind, type Snapshot, finishedMatchCount } from '../domain/competition.ts';
-import { type CompetitionRow, competitionEventCount, getCompetition } from '../infra/repos.ts';
+import { type CompetitionRow, type MeetRow, competitionEventCount, getCompetition, getMeet } from '../infra/repos.ts';
 import { type Base, AppError, InvalidInputError, NotFoundError } from './context.ts';
 
-// Épreuves de l'organisateur : lecture, vue d'administration. Chacun ne voit que les siennes.
+// Épreuves de l'organisateur : lecture, vue d'administration. Chacun ne voit que les siennes et ses compétitions (ownedCompetition, ownedMeet).
 
 export const TITLE_MAX = 120;
 
@@ -43,6 +43,13 @@ export function competitionView(b: Base, row: CompetitionRow): CompetitionView {
 export function ownedCompetition(b: Base, ownerId: number, id: number): CompetitionRow {
   const row = getCompetition(b.db, id);
   if (!row || row.ownerId !== ownerId) throw new NotFoundError('épreuve');
+  return row;
+}
+
+// Regroupement de l'organisateur ; celui d'un autre est introuvable.
+export function ownedMeet(b: Base, ownerId: number, id: number): MeetRow {
+  const row = getMeet(b.db, id);
+  if (!row || row.ownerId !== ownerId) throw new NotFoundError('compétition');
   return row;
 }
 

@@ -1,24 +1,17 @@
-/* Appli mobile d'abord. Toutes les couleurs passent par ces variables (mêmes valeurs que Nexode) : aucune couleur en dur dans les vues.
-   Contrastes vérifiés par test/front-contrast.test.ts. */
+/* Appli mobile d'abord. Thème unique, clair et neutre : fond blanc, texte noir ou gris foncé, vert (mise en valeur, action principale)
+   et rouge (erreur, suppression), les deux couleurs de la piste. Toutes les couleurs passent par ces variables : aucune couleur en dur
+   dans les vues. Contrastes vérifiés par test/front-contrast.test.ts. */
 
 :root {
-  color-scheme: dark;
-  --bg: #0E1014; --card: #171A21; --cardline: #232833; --line: #1F232C; --line-strong: #3A4150; --chip: #232833;
-  --fg: #ECEEF1; --soft: #C9CED6; --muted: #9BA3AF; --faint: #808892;
-  --accent: #F2B544; --accent-solid: #F2B544; --accent-bg: #2A2414; --on-accent: #1A1406;
-  --ok-bg: #123328; --ok-fg: #9FD9C2; --danger: #F08A7E; --danger-solid: #F08A7E; --on-danger: #2A0F0B;
+  color-scheme: light;
+  --bg: #FFFFFF; --card: #FFFFFF; --cardline: #DCDFE3; --line: #E7E9EC; --line-strong: #8C939C; --chip: #F1F2F4;
+  --fg: #111316; --soft: #2E3238; --muted: #50565E; --faint: #5F656D;
+  --accent: #157A3A; --accent-solid: #1A7F3C; --accent-bg: #E8F5EC; --on-accent: #FFFFFF;
+  --ok-bg: #E8F5EC; --ok-fg: #145F30;
+  --danger: #C0261F; --danger-solid: #C0261F; --danger-bg: #FDEDEC; --on-danger: #FFFFFF;
   --text: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-}
-@media (prefers-color-scheme: light) {
-  :root {
-    color-scheme: light;
-    --bg: #F5F6F8; --card: #FFFFFF; --cardline: #E2E5EA; --line: #E4E7EB; --line-strong: #C0C6CF; --chip: #ECEEF2;
-    --fg: #15181D; --soft: #39404B; --muted: #5B6370; --faint: #666D79;
-    --accent: #936008; --accent-solid: #F2B544; --accent-bg: #FAEFD8; --on-accent: #1A1406;
-    --ok-bg: #DCF2E9; --ok-fg: #166A4F; --danger: #C4453A; --danger-solid: #C4453A; --on-danger: #FFFFFF;
-  }
 }
 
 body { margin: 0; padding: var(--safe-top) 0 var(--safe-bottom); background: var(--bg); color: var(--fg); font: 16px/1.45 var(--text); -webkit-tap-highlight-color: transparent; }
@@ -47,12 +40,15 @@ button, input, select { font: inherit; }
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .topbar-user { display: flex; align-items: center; gap: 8px; }
 .tag { flex: none; padding: 2px 8px; border-radius: 8px; background: var(--chip); color: var(--soft); font-size: 13px; font-weight: 600; }
-.banner { padding: 10px 14px; border-radius: 12px; background: var(--accent-bg); color: var(--accent); font-weight: 600; }
+.banner { padding: 10px 14px; border-radius: 12px; background: var(--chip); color: var(--fg); font-weight: 600; }
 .alert { padding: 10px 14px; border-radius: 12px; border: 1px solid var(--danger); color: var(--danger); }
 .ok-box { padding: 10px 14px; border-radius: 12px; background: var(--ok-bg); color: var(--ok-fg); }
-.warn-box { padding: 12px 14px; border-radius: 12px; background: var(--accent-bg); color: var(--fg); }
+.warn-box { padding: 12px 14px; border-radius: 12px; background: var(--danger-bg); color: var(--fg); }
+.announce { padding: 12px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--cardline); border-left: 4px solid var(--accent-solid); }
+.prewrap { white-space: pre-line; overflow-wrap: anywhere; }
 
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; color: var(--soft); flex: 1 1 180px; }
+.field textarea { min-height: 110px; padding: 10px 12px; box-sizing: border-box; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--card); color: var(--fg); font: 400 16px/1.45 var(--text); resize: vertical; }
 .field input, .field select { height: 46px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--card); color: var(--fg); font-weight: 400; font-size: 16px; min-width: 0; }
 .filters { display: flex; flex-wrap: wrap; gap: 10px; }
 

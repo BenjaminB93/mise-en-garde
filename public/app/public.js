@@ -1,6 +1,6 @@
 // @ts-check
 // Page publique : compétition entière (/c/<slug>, toutes ses épreuves) ou une épreuve (/e/<slug>). Suivre des tireurs, équipes,
-// clubs et arbitres (suivis communs à toute la compétition), notifications, poules, tableaux, arbitres, actualité.
+// clubs et arbitres (suivis communs à toute la compétition), notifications, annonces de l'organisateur, poules, tableaux, arbitres, actualité.
 import { Component, html } from '../vendor/htm-preact-3.1.1.js';
 import { ApiError, api, errorText } from './api.js';
 import {
@@ -18,6 +18,7 @@ import { disablePush, enablePush, pushSupported, syncPush, testPush } from './pu
  * @typedef {import('./model.js').PublicCompetition} PublicCompetition
  * @typedef {import('./model.js').Match} Match
  * @typedef {{ type: string, title: string, body: string, participants: string[], competition: { slug: string, title: string }, createdAt: string }} PublicEvent
+ * @typedef {{ id: number, title: string, body: string, createdAt: string }} Announcement
  * @typedef {'suivis' | 'poules' | 'tableau' | 'participants' | 'arbitres' | 'actu'} Tab
  * @typedef {{ comp: PublicCompetition, view: Snapshot, idx: ParticipantIndex }} Shown épreuve publiée et son index
  */
@@ -69,6 +70,7 @@ export class PublicPage extends Component {
       /** @type {import('./model.js').PublicMeet | null} */ meet: null,
       /** @type {PublicCompetition[]} */ competitions: [],
       /** @type {PublicEvent[]} */ events: [],
+      /** Annonces de l'organisateur, plus récentes d'abord. @type {Announcement[]} */ announcements: [],
       /** Suivis affichés (état optimiste). @type {Followed} */ followed: NONE,
       /** Derniers suivis confirmés par le serveur. @type {Followed} */ saved: NONE,
       saving: false,
@@ -123,7 +125,7 @@ export class PublicPage extends Component {
         const untouched = !this.inFlight && !this.saveTimer && sameFollowed(s.followed, s.saved);
         return {
           status: 'ready', loadError: null, scope: r.scope === 'competition' ? 'competition' : 'meet', meet: r.meet, competitions: comps,
-          events: r.events || [], pushKey: r.push ? r.push.publicKey : null,
+          events: r.events || [], announcements: r.announcements || [], pushKey: r.push ? r.push.publicKey : null,
           sel: s.sel !== null && comps.some((c) => c.slug === s.sel) ? s.sel : null,
           saved: untouched ? followed : s.saved,
           followed: untouched ? followed : s.followed,
@@ -247,6 +249,7 @@ export class PublicPage extends Component {
         ${one ? html`<p class="small"><a class="linkbtn" href=${'/c/' + encodeURIComponent(meet.slug)}>Voir toute la compétition</a></p>` : null}
       </header>
       ${st.loadError ? html`<p class="alert small" role="alert">${st.loadError}</p>` : null}
+      ${this.renderAnnouncements()}
       ${this.renderPush()}
       ${st.saveError ? html`<p class="alert" role="alert">${st.saveError}
         <button type="button" class="linkbtn" onClick=${() => this.save()}>Réessayer</button></p>` : null}
@@ -293,6 +296,19 @@ export class PublicPage extends Component {
           aria-controls="panel" class="tab" onClick=${() => this.selectTab(id)}>${label}${id === 'suivis' && count ? html` <span class="count">${count}</span>` : null}</button>`)}
       </nav>
       <section id="panel" role="tabpanel" aria-labelledby=${'tab-' + tab} class="stack">${panel}</section>`;
+  }
+
+  /** Annonces de l'organisateur : la plus récente en entier, les précédentes repliées. */
+  renderAnnouncements() {
+    const [last, ...older] = this.state.announcements;
+    if (!last) return null;
+    /** @param {Announcement} a */
+    const item = (a) => html`<p class="faint small">${stampText(a.createdAt)}</p><p class="h3">${a.title}</p><p class="prewrap">${a.body}</p>`;
+    return html`<section class="announce stack-tight" aria-label="Annonce de l’organisateur">
+      ${item(last)}
+      ${older.length ? html`<details><summary class="small">Annonces précédentes (${older.length})</summary>
+        <ul class="plain">${older.map((a) => html`<li key=${a.id} class="news">${item(a)}</li>`)}</ul></details>` : null}
+    </section>`;
   }
 
   renderPush() {

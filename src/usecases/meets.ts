@@ -9,9 +9,10 @@ import {
 } from '../infra/repos.ts';
 import { newSalt, newToken } from '../infra/secrets.ts';
 import {
-  type CompetitionView, byTitle, checkTitle, competitionView, ownedCompetition, readSnapshot,
+  type CompetitionView, byTitle, checkTitle, competitionView, ownedCompetition, ownedMeet, readSnapshot,
 } from './competitions.ts';
-import { type Base, NotFoundError, nowIso } from './context.ts';
+import { type AnnouncementView, listAnnouncements } from './announcements.ts';
+import { type Base, nowIso } from './context.ts';
 
 // Regroupements (meets) de l'organisateur : placement des épreuves importées, déplacement manuel, renommage, suppression.
 // Une épreuve déplacée emporte une copie des suivis qui la concernent. Un regroupement vidé par un déplacement est absorbé
@@ -19,7 +20,7 @@ import { type Base, NotFoundError, nowIso } from './context.ts';
 
 export type MeetView = {
   id: number; slug: string; title: string; organizer: string | null; place: string | null; startDate: string | null;
-  createdAt: string; followers: number; competitions: CompetitionView[];
+  createdAt: string; followers: number; competitions: CompetitionView[]; announcements: AnnouncementView[];
 };
 
 export function meetView(b: Base, row: MeetRow): MeetView {
@@ -27,17 +28,12 @@ export function meetView(b: Base, row: MeetRow): MeetView {
     id: row.id, slug: row.slug, title: row.title, organizer: row.organizer, place: row.place, startDate: row.startDate,
     createdAt: row.createdAt, followers: meetFollowerCount(b.db, row.id),
     competitions: listMeetCompetitions(b.db, row.id).map((c) => competitionView(b, c)).sort(byTitle),
+    announcements: listAnnouncements(b, row.id),
   };
 }
 
 export function listMeets(b: Base, ownerId: number): MeetView[] {
   return listOwnerMeets(b.db, ownerId).map((row) => meetView(b, row));
-}
-
-export function ownedMeet(b: Base, ownerId: number, id: number): MeetRow {
-  const row = getMeet(b.db, id);
-  if (!row || row.ownerId !== ownerId) throw new NotFoundError('compétition');
-  return row;
 }
 
 export function renameMeet(b: Base, ownerId: number, id: number, title: string): MeetView {

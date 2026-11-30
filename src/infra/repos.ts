@@ -60,6 +60,39 @@ export function deleteExpiredSessions(db: Db, nowIso: string): void {
   db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(nowIso);
 }
 
+// ---------- clés de dépôt ----------
+
+export type ApiKeyRow = { id: number; label: string; createdAt: string; lastUsedAt: string | null };
+const API_KEY_COLS = 'id, label, created_at AS createdAt, last_used_at AS lastUsedAt';
+
+export function insertApiKey(db: Db, k: { userId: number; tokenHash: string; label: string; createdAt: string }): ApiKeyRow {
+  return one<ApiKeyRow>(db, `INSERT INTO api_keys (user_id, token_hash, label, created_at) VALUES (?, ?, ?, ?) RETURNING ${API_KEY_COLS}`,
+    k.userId, k.tokenHash, k.label, k.createdAt) as ApiKeyRow;
+}
+
+// Plus récentes d'abord.
+export function listUserApiKeys(db: Db, userId: number): ApiKeyRow[] {
+  return all<ApiKeyRow>(db, `SELECT ${API_KEY_COLS} FROM api_keys WHERE user_id = ? ORDER BY created_at DESC, id DESC`, userId);
+}
+
+export function userApiKeyCount(db: Db, userId: number): number {
+  return one<{ n: number }>(db, 'SELECT count(*) AS n FROM api_keys WHERE user_id = ?', userId)?.n ?? 0;
+}
+
+// Vrai si la clé existait et appartenait à cet organisateur.
+export function deleteApiKey(db: Db, userId: number, id: number): boolean {
+  return Number(db.prepare('DELETE FROM api_keys WHERE id = ? AND user_id = ?').run(id, userId).changes) === 1;
+}
+
+export function getApiKeyUser(db: Db, tokenHash: string): (UserRow & { keyId: number }) | undefined {
+  return one<UserRow & { keyId: number }>(db, `SELECT u.id, u.username, k.id AS keyId FROM api_keys k JOIN users u ON u.id = k.user_id
+    WHERE k.token_hash = ?`, tokenHash);
+}
+
+export function touchApiKey(db: Db, id: number, nowIso: string): void {
+  db.prepare('UPDATE api_keys SET last_used_at = ? WHERE id = ?').run(nowIso, id);
+}
+
 // ---------- appareils anonymes ----------
 
 export type DeviceRow = { tokenHash: string; lastSeenAt: string };
@@ -169,11 +202,12 @@ export function deleteMeet(db: Db, id: number): void {
   db.prepare('DELETE FROM meets WHERE id = ?').run(id);
 }
 
-// Regroupement vidé fusionné dans un autre : suivis repris (sans doublon), slug et alias gardés comme alias de la destination.
+// Regroupement vidé fusionné dans un autre : suivis repris (sans doublon), annonces reprises, slug et alias gardés comme alias de la destination.
 export function absorbMeet(db: Db, from: MeetRow, toId: number): void {
   db.prepare(`INSERT OR IGNORE INTO follows (device_hash, meet_id, kind, value, created_at)
     SELECT device_hash, ?, kind, value, created_at FROM follows WHERE meet_id = ?`).run(toId, from.id);
   db.prepare('UPDATE meet_aliases SET meet_id = ? WHERE meet_id = ?').run(toId, from.id);
+  db.prepare('UPDATE announcements SET meet_id = ? WHERE meet_id = ?').run(toId, from.id);
   db.prepare('INSERT INTO meet_aliases (slug, meet_id) VALUES (?, ?)').run(from.slug, toId);
   db.prepare('DELETE FROM meets WHERE id = ?').run(from.id);
 }
@@ -314,6 +348,33 @@ export function listDevicesPushSubscriptions(db: Db, deviceHashes: string[]): (P
   if (deviceHashes.length === 0) return [];
   return all<PushSubscriptionRow & { deviceHash: string }>(db, `SELECT device_hash AS deviceHash, endpoint, p256dh, auth
     FROM push_subscriptions WHERE device_hash IN (SELECT value FROM json_each(?)) ORDER BY created_at`, JSON.stringify(deviceHashes));
+}
+
+// ---------- annonces de l'organisateur ----------
+
+export type AnnouncementRow = { id: number; meetId: number; title: string; body: string; createdAt: string };
+const ANNOUNCEMENT_COLS = 'id, meet_id AS meetId, title, body, created_at AS createdAt';
+
+export function insertAnnouncement(db: Db, a: Omit<AnnouncementRow, 'id'>): AnnouncementRow {
+  return one<AnnouncementRow>(db, `INSERT INTO announcements (meet_id, title, body, created_at) VALUES (?, ?, ?, ?)
+    RETURNING ${ANNOUNCEMENT_COLS}`, a.meetId, a.title, a.body, a.createdAt) as AnnouncementRow;
+}
+
+// Plus récentes d'abord.
+export function listMeetAnnouncements(db: Db, meetId: number, limit: number): AnnouncementRow[] {
+  return all<AnnouncementRow>(db, `SELECT ${ANNOUNCEMENT_COLS} FROM announcements WHERE meet_id = ? ORDER BY created_at DESC, id DESC LIMIT ?`,
+    meetId, limit);
+}
+
+// Vrai si l'annonce existait dans ce regroupement.
+export function deleteAnnouncement(db: Db, meetId: number, id: number): boolean {
+  return Number(db.prepare('DELETE FROM announcements WHERE id = ? AND meet_id = ?').run(id, meetId).changes) === 1;
+}
+
+// Appareils qui suivent au moins un tireur, club ou arbitre du regroupement et ont un abonnement push.
+export function listMeetSubscribedDevices(db: Db, meetId: number): string[] {
+  return all<{ deviceHash: string }>(db, `SELECT DISTINCT f.device_hash AS deviceHash FROM follows f WHERE f.meet_id = ?
+    AND EXISTS (SELECT 1 FROM push_subscriptions s WHERE s.device_hash = f.device_hash) ORDER BY f.device_hash`, meetId).map((r) => r.deviceHash);
 }
 
 // ---------- purge ----------

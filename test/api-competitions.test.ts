@@ -67,6 +67,7 @@ test('cycle d\'import : création, mises à jour, nouveaux événements seulemen
       date: '2026-12-06', importedAt: NOW, closedAt: null, placedManually: false,
       stats: { participants: 12, finishedMatches: 46, events: total },
     }],
+    announcements: [],
   });
 });
 
