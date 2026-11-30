@@ -62,4 +62,5 @@ Corriger une PR encore ouverte : nouveaux commits sur la même branche, puis `gi
 - Pas deux fichiers ou dossiers dont les noms ne diffèrent que par la casse (`Test` et `test`) : sous Windows et macOS, l'un écrase l'autre au checkout.
 - Ne pas modifier `docker-compose.yml` ni `deploy/` sans prévenir le propriétaire du serveur : ces fichiers sont figés sur le serveur et doivent y être recopiés à la main.
 - Un changement de règle métier, de format importé ou une décision : mettre à jour [docs/notes-techniques.md](docs/notes-techniques.md) dans la même PR.
+- Un changement visible dans l'interface (bouton renommé, nouvelle fonction, notification) : relire la page d'aide [src/http/pages/aide.html](src/http/pages/aide.html) et la mettre à jour dans la même PR.
 - Commits et textes de l'interface en français. Interface : pas de tutoiement, consignes à l'infinitif.

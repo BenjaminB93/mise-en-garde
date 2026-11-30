@@ -23,6 +23,7 @@
   - `audience.ts` dit qui reçoit quoi et construit la vue publique.
 - `src/usecases/` : orchestration (import, notifications, suivis, purge). `src/infra/` : SQLite, Web Push, tâches périodiques. `src/http/` : routes Hono.
 - `src/db/migrations/NNN-nom.sql` : appliquées au démarrage, numéro suivi par `PRAGMA user_version`.
+- `/aide` : page d'aide publique (spectateurs et organisateurs) et « À propos », modèle `src/http/pages/aide.html` complété au démarrage par `help-page.ts`. Sa section « À propos » donne le lien du code source exigé par l'AGPL : `APP_INFO.source` (`src/app-info.ts`) lit le champ `repository` de `package.json`, qu'un fork déployé doit pointer vers son propre dépôt. Les noms de boutons y sont écrits tels qu'à l'écran.
 - `public/` : front Preact + htm sans build. Il affiche ce que l'API calcule et ne refait aucune règle métier.
 - Node 26 exécute le TypeScript tel quel. Seule la syntaxe effaçable est autorisée (pas d'`enum`, pas de `namespace`), et les imports portent l'extension `.ts`.
 
@@ -103,6 +104,4 @@ Chaque compétition et chaque épreuve appartiennent au compte qui a importé le
 
 ## Points ouverts
 
-
-- Il n'y a pas encore de page « À propos » avec le lien du code source, que la licence AGPL impose de montrer aux utilisateurs. `APP_INFO.source` (`src/app-info.ts`) lit le champ `repository` de `package.json` : un fork déployé doit y mettre l'adresse de son propre dépôt.
 - FencingTime n'a pas encore été validé sur un vrai fichier.

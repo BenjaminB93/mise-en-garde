@@ -99,4 +99,14 @@ details > summary { cursor: pointer; min-height: 32px; display: list-item; }
 .duties > li { padding: 2px 0; }
 .next { padding: 8px 10px; border-radius: 10px; background: var(--accent-bg); }
 
+/* Page d'aide (/aide) : texte long, listes à puces et numérotées. */
+.doc ul, .doc ol { margin: 0; padding-left: 22px; }
+.doc li + li { margin-top: 4px; }
+.doc a { color: var(--accent); }
+.doc h3 { margin-top: 8px; }
+.doc h2, .doc h3 { scroll-margin-top: 12px; }
+code { padding: 0 4px; border-radius: 4px; background: var(--chip); font-size: 0.9em; overflow-wrap: anywhere; }
+.footer { padding-top: 8px; border-top: 1px solid var(--line); text-align: center; }
+.footer a { color: var(--muted); }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

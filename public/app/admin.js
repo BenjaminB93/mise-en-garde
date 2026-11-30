@@ -291,6 +291,7 @@ export class AdminApp extends Component {
       <header class="topbar">
         <h1 class="h1">Compétitions</h1>
         <span class="topbar-user"><span class="muted">${st.user}</span>
+          <a class="btn btn-small btn-ghost" href="/aide#organiser">Aide</a>
           <button type="button" class="btn btn-small btn-ghost" onClick=${() => this.logout()}>Se déconnecter</button></span>
       </header>
       ${this.renderImport()}
@@ -357,6 +358,7 @@ export class AdminApp extends Component {
         ${f.error ? html`<p class="alert" role="alert">${f.error}</p>` : null}
         <button type="submit" class="btn btn-primary" disabled=${!ok}>${f.busy ? 'Connexion…' : 'Se connecter'}</button>
       </form>
+      <p class="footer small"><a href="/aide">Aide</a></p>
     </main>`;
   }
 
