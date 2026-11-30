@@ -21,7 +21,7 @@ Compte organisateur : `npm run create-admin -- <nom>`. Notifications : `npm run 
 
 Tests : `npm test` ; types : `npm run typecheck`.
 
-Fonctionnement interne, format des fichiers importés, règles métier et pièges connus : [docs/notes-techniques.md](docs/notes-techniques.md).
+Fonctionnement interne, format des fichiers importés, règles métier et pièges connus : [docs/notes-techniques.md](docs/notes-techniques.md). Proposer un changement (branche, PR, tests) : [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Héberger
 
