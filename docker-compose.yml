@@ -1,4 +1,4 @@
-# Appli seule : le reverse proxy HTTPS (Caddy) est un projet à part, commun à toutes les applis du serveur.
+# Appli seule : le reverse proxy HTTPS est à part (proxy/ pour un serveur dédié, voir README).
 # Contrat avec le proxy : service « mise-en-garde », port 3000, sur le réseau externe « mise-en-garde_edge », aucun port publié.
 # .env sert deux fois : env_file de l'appli, et substitution de ${SITE_DOMAIN} ci-dessous.
 name: mise-en-garde
@@ -13,7 +13,7 @@ services:
   mise-en-garde:
     build:
       context: .
-      # Étapes RUN sur le réseau de l'hôte : sur un pont Docker, le DNS de la box est bloqué par le filtre de sortie du serveur.
+      # Étapes RUN sur le réseau de l'hôte : npm ci marche même si l'hôte filtre la sortie des ponts Docker vers le LAN (DNS de la box compris).
       network: host
     restart: unless-stopped
     env_file: .env
@@ -35,7 +35,7 @@ services:
     security_opt:
       - no-new-privileges:true
     mem_limit: 256m
-    # Résolveurs publics : le filtre de sortie du serveur bloque le résolveur de la box ; l'envoi des notifications push en a besoin.
+    # Résolveurs publics : l'envoi des notifications push résout ses services même si l'hôte bloque l'accès des conteneurs au LAN.
     dns:
       - 9.9.9.9
       - 1.1.1.1

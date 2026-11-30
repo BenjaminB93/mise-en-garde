@@ -1,0 +1,48 @@
+# Reverse proxy HTTPS minimal (Caddy) pour un serveur qui n'héberge que Mise en garde.
+# Seul conteneur qui publie des ports. Certificat Let's Encrypt obtenu et renouvelé seul.
+# Lancer après l'appli (le réseau mise-en-garde_edge doit exister) : docker compose up -d, dans ce dossier.
+name: mise-en-garde-proxy
+
+services:
+  caddy:
+    image: caddy:2.11.9
+    restart: unless-stopped
+    user: "10001:10001"
+    # Ports < 1024 ouverts à tout utilisateur dans le réseau du conteneur : aucune capacité nécessaire pour 80/443.
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: 0
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_DOMAIN: "${SITE_DOMAIN:?SITE_DOMAIN manquant dans .env}"
+    volumes:
+      # Dossier monté, pas le fichier : git remplace le fichier (nouvel inode), un montage de fichier resterait sur l'ancien.
+      - ./caddy:/etc/caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    networks:
+      - mise-en-garde_edge
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  mise-en-garde_edge:
+    external: true
+
+volumes:
+  # Certificats et compte ACME : à conserver (Let's Encrypt limite le nombre de certificats émis par semaine).
+  caddy_data:
+  caddy_config:

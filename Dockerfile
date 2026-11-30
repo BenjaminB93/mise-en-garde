@@ -1,4 +1,4 @@
-# Image de l'appli, construite sur le serveur (arm64). Node 26 exécute le TypeScript tel quel : aucune étape de build.
+# Image de l'appli, construite sur le serveur (arm64 ou amd64). Node 26 exécute le TypeScript tel quel : aucune étape de build.
 # node:sqlite est intégré à Node : aucun module natif, donc aucun outil de compilation.
 FROM node:26.13.1-trixie-slim
 

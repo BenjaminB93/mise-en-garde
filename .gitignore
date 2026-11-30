@@ -16,3 +16,6 @@ CLAUDE.md
 
 # Fichiers de compétition réels (données personnelles) : jamais commités
 fichiers-reels/
+
+# Réglages propres à un serveur (ports publiés…)
+docker-compose.override.yml

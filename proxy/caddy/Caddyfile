@@ -1,0 +1,17 @@
+# Transport seul : TLS automatique, redirection vers https, HSTS, compression, relais vers l'appli.
+# Les en-têtes de contenu (CSP, nosniff, Referrer-Policy, Permissions-Policy) sont posés par l'appli.
+# Pas de trusted_proxies : Caddy remplace le X-Forwarded-For reçu par l'IP du client (l'appli lit la dernière entrée).
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		defer
+	}
+	reverse_proxy mise-en-garde:3000
+}
+
+# Nom non servi : aucune réponse.
+:80, :443 {
+	abort
+}
