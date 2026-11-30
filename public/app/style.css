@@ -105,6 +105,10 @@ details > summary { cursor: pointer; min-height: 32px; display: list-item; }
 .doc a { color: var(--accent); }
 .doc h3 { margin-top: 8px; }
 .doc h2, .doc h3 { scroll-margin-top: 12px; }
+pre { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--chip); overflow-x: auto; font-size: 13px; line-height: 1.4; }
+pre code { padding: 0; background: none; font-size: inherit; overflow-wrap: normal; }
+.doc .tbl { font-size: 13px; }
+.doc .tbl td { vertical-align: top; }
 code { padding: 0 4px; border-radius: 4px; background: var(--chip); font-size: 0.9em; overflow-wrap: anywhere; }
 .footer { padding-top: 8px; border-top: 1px solid var(--line); text-align: center; }
 .footer a { color: var(--muted); }

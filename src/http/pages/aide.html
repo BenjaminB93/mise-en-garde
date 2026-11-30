@@ -38,6 +38,7 @@
           <li><a href="#annonces">Envoyer une annonce</a></li>
           <li><a href="#cloturer">Clôturer</a></li>
           <li><a href="#depot">Dépôt automatique</a></li>
+          <li><a href="#depot-programme">Écrire le programme de dépôt</a></li>
         </ul></li>
       <li><a href="#apropos">À propos</a></li>
     </ul>
@@ -150,7 +151,59 @@
     </ol>
     <p>Les fichiers envoyés avec une clé arrivent dans les compétitions du compte qui l’a créée, comme un import manuel. La clé ne permet rien
       d’autre. En cas de fuite, ou si le programme ne sert plus : <strong>Révoquer</strong>. La date du dernier dépôt montre si le programme
-      fonctionne. Les détails techniques pour écrire le programme sont dans le README du code source.</p>
+      fonctionne. Le format attendu par le programme est décrit juste en dessous.</p>
+
+    <h3 class="h3" id="depot-programme">Écrire le programme de dépôt</h3>
+    <p>Pour la personne qui écrit ou configure le programme. Un appel par fichier :</p>
+    <ul>
+      <li><strong>Requête</strong> : <code>POST</code> sur l’adresse de dépôt, affichée dans la section <strong>Dépôt automatique</strong>
+        (adresse du site suivie de <code>/api/ingest</code>).</li>
+      <li><strong>En-têtes</strong> :
+        <ul>
+          <li><code>Authorization: Bearer &lt;clé de dépôt&gt;</code> ;</li>
+          <li><code>Content-Type: application/xml</code>, y compris pour un fichier <code>.cotcot</code> ;</li>
+          <li><code>X-File-Name</code> : nom du fichier, encodé comme dans une adresse web (facultatif, il apparaît dans l’historique des imports).</li>
+        </ul></li>
+      <li><strong>Corps</strong> : le contenu du fichier tel quel, sans formulaire ni JSON, 8 Mo au plus.</li>
+      <li>Envoyer les fichiers d’une même épreuve dans l’ordre où le logiciel les produit.</li>
+    </ul>
+    <table class="tbl">
+      <thead><tr><th scope="col">Réponse</th><th scope="col">Sens</th><th scope="col">Que faire</th></tr></thead>
+      <tbody>
+        <tr><td><code>200</code></td><td>Importé ; le champ <code>action</code> vaut <code>created</code> ou <code>updated</code>.</td><td>Rien.</td></tr>
+        <tr><td><code>409</code> <code>older_file</code></td><td>Moins de matchs finis que l’état publié (ancienne sauvegarde ?).</td>
+          <td>Journaliser. Ajouter <code>?force=1</code> à l’adresse remplace quand même l’état publié.</td></tr>
+        <tr><td><code>409</code> <code>closed</code></td><td>Épreuve clôturée.</td><td>La rouvrir dans l’espace organisateur.</td></tr>
+        <tr><td><code>400</code></td><td>Fichier illisible ou pas au format XML FIE (<code>invalid_xml</code>, <code>unsupported_format</code>).</td><td>Journaliser.</td></tr>
+        <tr><td><code>401</code></td><td>Clé absente, inconnue ou révoquée.</td><td>Vérifier la clé.</td></tr>
+        <tr><td><code>413</code></td><td>Fichier de plus de 8 Mo.</td><td>Journaliser.</td></tr>
+        <tr><td><code>5xx</code>, pas de réponse</td><td>Serveur indisponible (redémarrage, coupure).</td><td>Réessayer plus tard.</td></tr>
+      </tbody>
+    </table>
+    <p>Les réponses sont en JSON ; en cas d’erreur, le champ <code>error</code> donne le code.</p>
+    <p>Essai à la main, depuis un terminal :</p>
+    <pre><code>curl -X POST https://adresse-du-site/api/ingest \
+  -H "Authorization: Bearer CLE" \
+  -H "Content-Type: application/xml" \
+  --data-binary @fichier.xml</code></pre>
+    <p>Exemple en Python, avec la bibliothèque standard seule :</p>
+    <pre><code>import json, urllib.error, urllib.parse, urllib.request
+from pathlib import Path
+
+URL = "https://adresse-du-site/api/ingest"
+KEY = "clé copiée depuis l’espace organisateur"   # à lire plutôt dans un fichier ou une variable d’environnement
+
+def deposer(fichier: Path) -&gt; None:
+    req = urllib.request.Request(URL, data=fichier.read_bytes(), method="POST", headers={
+        "Authorization": f"Bearer {KEY}",
+        "Content-Type": "application/xml",
+        "X-File-Name": urllib.parse.quote(fichier.name),
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            print(fichier.name, json.load(r)["action"])
+    except urllib.error.HTTPError as e:
+        print(fichier.name, e.code, e.read().decode(errors="replace"))</code></pre>
   </section>
 
   <section class="stack" aria-labelledby="apropos">
