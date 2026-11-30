@@ -167,6 +167,8 @@ test('rendu de chaque onglet sans erreur (compétition entière, une épreuve, a
           ...page.state, status: 'ready', scope, meet, sel, pushKey: 'k', push: 'off', club: v.fencers[0]?.club ?? null,
           competitions: scope === 'meet' ? [comp('e1', v, { closed: true }), comp('e2', other)] : [comp('e1', v)],
           followed: { participants: [first], clubs: ['CLUB EXEMPLE'], referees: [ref] }, events,
+          announcements: [{ id: 2, title: 'Info', body: 'Pistes 1 à 4.', createdAt: '2026-11-21T09:00:00Z' },
+            { id: 1, title: 'Accueil', body: 'Ouverture à 8 h.', createdAt: '2026-11-21T07:00:00Z' }],
         };
         for (const tab of ['suivis', 'poules', 'tableau', 'participants', 'arbitres', 'actu']) {
           page.state.tab = tab;
@@ -186,11 +188,16 @@ test('espace organisateur : rendu des compétitions, épreuves et lignes d’imp
     closedAt: null, placedManually: true, stats: { participants: 4, finishedMatches: 0, events: 0 } };
   const file = { name: 'a.xml', size: 10 };
   admin.state = { ...admin.state, screen: 'ready', user: 'org',
-    meets: [{ id: 1, slug: 'm', title: 'Circuit exemple', organizer: 'Club', place: null, startDate: '2026-11-21', createdAt: '', followers: 3, competitions: [c] },
-      { id: 3, slug: 'n', title: 'Autre', organizer: null, place: null, startDate: null, createdAt: '', followers: 0, competitions: [] }],
+    meets: [{ id: 1, slug: 'm', title: 'Circuit exemple', organizer: 'Club', place: null, startDate: '2026-11-21', createdAt: '', followers: 3, competitions: [c],
+      announcements: [{ id: 7, title: 'Retard', body: 'Début à 10 h. Merci.', createdAt: '2026-11-21T08:00:00.000Z' }] },
+      { id: 3, slug: 'n', title: 'Autre', organizer: null, place: null, startDate: null, createdAt: '', followers: 0, competitions: [], announcements: [] }],
     imports: [{ id: 1, file, status: 'ok', text: 'ok', older: null }, { id: 2, file, status: 'older', text: '', older: { current: 30, incoming: 12 } },
       { id: 3, file, status: 'error', text: 'Fichier XML illisible.', older: null }, { id: 4, file, status: 'waiting', text: '', older: null }],
-    cards: { m1: { editing: true, draft: 'X', link: 'http://x/c/m' }, c2: { confirmDelete: true, link: 'http://x/e/e' }, m3: { confirmDelete: true } } };
+    cards: { m1: { editing: true, draft: 'X', link: 'http://x/c/m' }, c2: { confirmDelete: true, link: 'http://x/e/e' }, m3: { confirmDelete: true } },
+    announce: { 1: { confirmDelete: 7, sent: 'Annonce envoyée.' }, 3: { open: true, title: 'T', body: 'B', error: 'Introuvable.' } },
+    keys: { list: [{ id: 1, label: 'Script FTP', createdAt: '2026-11-21T08:00:00.000Z', lastUsedAt: null },
+      { id: 2, label: 'Ancien', createdAt: '2026-11-20T08:00:00.000Z', lastUsedAt: '2026-11-21T09:00:00.000Z' }],
+    label: 'x', busy: false, error: null, created: { label: 'Script FTP', token: 'k'.repeat(43) }, copied: false, confirmDelete: 2 } };
   assert.ok(admin.render());
   admin.state.screen = 'login';
   assert.ok(admin.render());

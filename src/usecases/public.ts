@@ -6,6 +6,7 @@ import {
   listRecentEvents, replaceDeviceFollows,
 } from '../infra/repos.ts';
 import { opaqueKey } from '../infra/secrets.ts';
+import { type AnnouncementView, listAnnouncements } from './announcements.ts';
 import { byTitle, readSnapshot } from './competitions.ts';
 import { type Base, InvalidInputError, NotFoundError, nowIso } from './context.ts';
 
@@ -32,6 +33,7 @@ export type PublicView = {
   meet: { slug: string; title: string; organizer: string | null; place: string | null; startDate: string | null };
   competitions: PublicCompetition[];
   followed: Followed;
+  announcements: AnnouncementView[];   // annonces de l'organisateur à la compétition, plus récentes d'abord
   events: { type: string; title: string; body: string; participants: string[]; competition: { slug: string; title: string }; createdAt: string }[];
 };
 
@@ -81,6 +83,7 @@ export function publicView(b: Base, scope: Scope, slug: string, deviceHash: stri
       };
     }),
     followed: followedOf(b, p.meet, snapshotUniverse(snapshotsOf(p)), deviceHash),
+    announcements: listAnnouncements(b, p.meet.id),
     events: listRecentEvents(b.db, [...byId.keys()], RECENT_EVENTS).map((e) => {
       const c = byId.get(e.competitionId) as CompetitionRow;
       return {

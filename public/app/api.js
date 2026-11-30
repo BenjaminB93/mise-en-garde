@@ -54,6 +54,10 @@ const seg = (x) => encodeURIComponent(String(x));
 export const MAX_IMPORT_BYTES = 8 * 1024 * 1024;
 // Longueur maximale d'un titre de compétition (contrat de l'API : 400 au-delà).
 export const TITLE_MAX = 120;
+// Longueur maximale du texte d'une annonce (contrat de l'API : 400 au-delà).
+export const ANNOUNCEMENT_BODY_MAX = 1000;
+// Longueur maximale du libellé d'une clé de dépôt (contrat de l'API : 400 au-delà).
+export const KEY_LABEL_MAX = 60;
 // Extensions acceptées à l'import (XML FIE : Engarde, BellePoule .cotcot…).
 export const IMPORT_ACCEPT = '.xml,.cotcot,application/xml,text/xml';
 
@@ -73,10 +77,19 @@ export const api = {
   patchMeet: (id, patch) => call('PATCH', '/admin/meets/' + seg(id), { json: patch }),
   /** @param {number} id */
   deleteMeet: (id) => call('DELETE', '/admin/meets/' + seg(id), { json: {} }),
+  /** Annonce envoyée aux suiveurs de la compétition. @param {number} id @param {{ title: string, body: string }} a */
+  postAnnouncement: (id, a) => call('POST', '/admin/meets/' + seg(id) + '/announcements', { json: a }),
+  /** @param {number} id @param {number} aid */
+  deleteAnnouncement: (id, aid) => call('DELETE', '/admin/meets/' + seg(id) + '/announcements/' + seg(aid), { json: {} }),
   /** @param {number} id @param {{ closed?: boolean, meetId?: number | 'new' }} patch */
   patchCompetition: (id, patch) => call('PATCH', '/admin/competitions/' + seg(id), { json: patch }),
   /** @param {number} id */
   deleteCompetition: (id) => call('DELETE', '/admin/competitions/' + seg(id), { json: {} }),
+  keys: () => call('GET', '/admin/keys'),
+  /** Clé de dépôt : renvoie { key, token }, token montré une seule fois. @param {string} label */
+  createKey: (label) => call('POST', '/admin/keys', { json: { label } }),
+  /** @param {number} id */
+  deleteKey: (id) => call('DELETE', '/admin/keys/' + seg(id), { json: {} }),
   /** Fichier envoyé tel quel (octets bruts) ; le serveur retrouve ou crée l'épreuve et sa compétition. @param {File} file @param {boolean} force */
   importFile: (file, force) => call('POST', '/admin/import' + (force ? '?force=1' : ''), {
     raw: file, headers: { 'Content-Type': importMime(file.name), 'X-File-Name': encodeURIComponent(file.name) },
@@ -111,6 +124,7 @@ export function errorText(e) {
     case 'unsupported_format': return 'Format non reconnu' + (e.details.message ? ' : ' + e.details.message : '.');
     case 'closed': return 'Épreuve clôturée : la rouvrir pour importer.';
     case 'not_found': return 'Introuvable.';
+    case 'too_many_keys': return 'Trop de clés de dépôt (' + (e.details.max || 20) + ' au plus) : en révoquer une.';
     case 'push_unavailable': return 'Notifications indisponibles sur ce serveur.';
     default: return e.status >= 500 ? 'Erreur du serveur. Réessayer.' : 'Requête refusée (' + e.code + ').';
   }

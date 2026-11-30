@@ -24,6 +24,16 @@ export function digestPayload(slug: string, title: string, events: readonly { ty
   return { title, body: `${events.length} mises à jour : ${kinds.join(', ')}`, tag: slug, open: `/e/${slug}` };
 }
 
+// Extrait d'une annonce dans la notification ; le texte entier est sur la page de la compétition.
+export const ANNOUNCEMENT_PUSH_CHARS = 300;
+
+// Annonce de l'organisateur ; slug : celui de la compétition (regroupement), dont la page publique s'ouvre au toucher.
+export function announcementPayload(slug: string, a: { id: number; title: string; body: string }): NotifPayload {
+  const chars = [...a.body];
+  const body = chars.length > ANNOUNCEMENT_PUSH_CHARS ? `${chars.slice(0, ANNOUNCEMENT_PUSH_CHARS - 1).join('').trimEnd()}…` : a.body;
+  return { title: a.title, body, tag: `${slug}:annonce:${a.id}`, open: `/c/${slug}` };
+}
+
 export const TEST_PAYLOAD: NotifPayload = { title: 'Notifications activées', body: 'Les prochaines arriveront ici.', tag: 'test', open: null };
 
 // Services push des navigateurs (Chrome/Android et dérivés, Safari/iOS, Firefox, Edge). Le serveur poste vers l'endpoint

@@ -13,6 +13,7 @@ import { AppError } from '../usecases/context.ts';
 import { MAX_IMPORT_BYTES } from '../usecases/import.ts';
 import { type AuthEnv, type Limits, createAuthRoutes, sessionMiddleware } from './auth.ts';
 import { createAdminRoutes } from './competitions.ts';
+import { createIngestRoutes } from './ingest.ts';
 import { createPublicRoutes } from './public.ts';
 import { createPushRoutes } from './push.ts';
 import { TooManyAttemptsError, defaultLimits } from './rate-limit.ts';
@@ -41,10 +42,12 @@ const STATUS: Record<string, ContentfulStatusCode> = {
   unsupported_format: 400,
   unsupported_media_type: 415,
   too_many_attempts: 429,
+  too_many_keys: 409,
   push_unavailable: 503,
 };
 
-const IMPORT_PATH = '/api/admin/import';
+// Routes d'import de fichier : seules à dépasser la limite des corps JSON.
+const IMPORT_PATHS = new Set(['/api/admin/import', '/api/ingest']);
 
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -95,11 +98,10 @@ export function createApp(deps: AppDeps): Hono {
     }
     await next();
   });
-  // Seul l'import de fichier dépasse la limite des corps JSON.
   const tooLarge = (c: Context) => c.json({ error: 'payload_too_large' }, 413);
   const jsonLimit = bodyLimit({ maxSize: MAX_BODY_BYTES, onError: tooLarge });
   const importLimit = bodyLimit({ maxSize: MAX_IMPORT_BYTES, onError: tooLarge });
-  api.use('*', (c, next) => (c.req.path === IMPORT_PATH ? importLimit : jsonLimit)(c, next));
+  api.use('*', (c, next) => (IMPORT_PATHS.has(c.req.path) ? importLimit : jsonLimit)(c, next));
   api.get('/health', (c) => {
     deps.db.prepare('SELECT 1').get();
     return c.json({ ok: true });
@@ -108,7 +110,9 @@ export function createApp(deps: AppDeps): Hono {
   api.route('/auth', createAuthRoutes(auth));
   api.route('/push', createPushRoutes({ ...devices, push: deps.push }));
   const background = deps.background ?? ((task: Promise<void>) => { void task; });
-  api.route('/admin', createAdminRoutes({ db: deps.db, now, push: deps.push, background }));
+  const admin = { db: deps.db, now, push: deps.push, background };
+  api.route('/admin', createAdminRoutes(admin));
+  api.route('/ingest', createIngestRoutes(admin));
   api.route('/c', createPublicRoutes({ ...devices, push: deps.push }, 'meet'));
   api.route('/e', createPublicRoutes({ ...devices, push: deps.push }, 'competition'));
 

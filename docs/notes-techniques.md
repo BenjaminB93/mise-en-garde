@@ -64,6 +64,7 @@ Elles sont dérivées dans `events.ts`. Une convocation renotifie si sa piste, s
 
 - Suivre un club inclut ses tireurs et ses équipes, pas ses arbitres.
 - En épreuve par équipes, l'audience est l'équipe, ses tireurs, leurs clubs et le club de l'équipe.
+- Annonces (`announcements.ts`) : texte libre de l'organisateur à une compétition (titre 120 caractères, message 1 000). Envoyée à tous les appareils abonnés qui suivent au moins un tireur, club ou arbitre de la compétition ; la notification porte un extrait de 300 caractères et ouvre `/c/<slug>`, où les annonces s'affichent en tête (aussi sur `/e/<slug>`). Retirer une annonce l'enlève des pages, pas des appareils. Une fusion de compétitions emporte ses annonces.
 - Purge périodique (`purge.ts`) : les suivis d'une compétition entièrement clôturée sont effacés au bout de 7 jours, un appareil sans suivi au bout de 30 jours d'inactivité.
 
 ## Format XML FIE
@@ -94,7 +95,14 @@ Les fixtures de `test/fixtures/fie/` en sont des copies anonymisées. `bellepoul
 
 **Données personnelles :** les vrais fichiers de compétition contiennent des noms, des licences et des dates de naissance de mineurs. Ils ne sont jamais commités : `fichiers-reels/` est ignoré par git. Les fixtures sont toujours anonymisées, et la date de naissance n'est jamais lue.
 
+## Accès des organisateurs
+
+Chaque compétition et chaque épreuve appartiennent au compte qui a importé le fichier (`owner_id`). Toute route `/api/admin` passe par `ownedMeet` ou `ownedCompetition` : la compétition d'un autre compte répond 404, comme si elle n'existait pas. Un même fichier importé par deux comptes donne deux épreuves distinctes. Un organisateur = un compte, créé en ligne de commande.
+
+**Dépôt automatique** (`api-keys.ts`, `http/ingest.ts`) : un programme qui relaie les fichiers du logiciel de gestion (un script qui les reçoit par FTP, par exemple) les envoie en `POST /api/ingest` avec `Authorization: Bearer <clé>`. L'organisateur crée et révoque ses clés dans son espace ; la clé n'est montrée qu'à sa création, seul son SHA-256 est stocké, 20 au plus par compte. Une clé vaut son compte pour l'import seul : même `importFile`, mêmes règles d'accès et mêmes notifications que l'import manuel ; la session n'est pas acceptée sur `/api/ingest`, la clé ne l'est nulle part ailleurs. L'appli ne fait pas de FTP elle-même. Réponses et exemple de script : README.
+
 ## Points ouverts
+
 
 - Il n'y a pas encore de page « À propos » avec le lien du code source, que la licence AGPL impose de montrer aux utilisateurs. `APP_INFO.source` (`src/app-info.ts`) lit le champ `repository` de `package.json` : un fork déployé doit y mettre l'adresse de son propre dépôt.
 - FencingTime n'a pas encore été validé sur un vrai fichier.

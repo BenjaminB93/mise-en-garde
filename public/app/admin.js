@@ -1,19 +1,24 @@
 // @ts-check
 // Espace organisateur (/) : connexion, import de fichiers (chaque fichier crée ou met à jour son épreuve, rangée par le serveur
-// dans une compétition), compétitions et leurs épreuves : liens publics, renommage, déplacement, clôture, suppression.
+// dans une compétition), compétitions et leurs épreuves : liens publics, renommage, déplacement, clôture, suppression, annonces, clés de dépôt.
 import { Component, html } from '../vendor/htm-preact-3.1.1.js';
-import { ApiError, IMPORT_ACCEPT, MAX_IMPORT_BYTES, TITLE_MAX, api, errorText, onUnauthorized } from './api.js';
+import { ANNOUNCEMENT_BODY_MAX, ApiError, IMPORT_ACCEPT, KEY_LABEL_MAX, MAX_IMPORT_BYTES, TITLE_MAX, api, errorText, onUnauthorized } from './api.js';
 import { longDate, shortDate, stampText } from './model.js';
 
 /**
  * @typedef {{ id: number, slug: string, title: string, fileTitle: string, kind: string, date: string | null, importedAt: string,
  *   closedAt: string | null, placedManually: boolean, stats: { participants: number, finishedMatches: number, events: number } }} AdminCompetition
  * @typedef {{ id: number, slug: string, title: string, organizer: string | null, place: string | null, startDate: string | null, createdAt: string,
- *   followers: number, competitions: AdminCompetition[] }} AdminMeet
+ *   followers: number, competitions: AdminCompetition[], announcements: Announcement[] }} AdminMeet
+ * @typedef {{ id: number, title: string, body: string, createdAt: string }} Announcement
  * @typedef {{ kind: string, title: string, participants: number, pools: number, brackets: number, finishedMatches: number, newEvents: number, notifiedDevices: number }} ImportSummary
  * @typedef {{ action: 'created' | 'updated', meet: { id: number, slug: string, title: string }, competition: { id: number, slug: string, title: string }, summary: ImportSummary }} ImportResult
  * @typedef {{ id: number, file: File, status: 'waiting' | 'busy' | 'ok' | 'older' | 'error', text: string, older: { current: number, incoming: number } | null }} ImportLine
  * @typedef {{ busy?: boolean, error?: string | null, confirmDelete?: boolean, link?: string | null, copied?: boolean, editing?: boolean, draft?: string }} CardState
+ * @typedef {{ id: number, label: string, createdAt: string, lastUsedAt: string | null }} ApiKey
+ * @typedef {{ list: ApiKey[] | null, label: string, busy: boolean, error: string | null, created: { label: string, token: string } | null, copied: boolean,
+ *   confirmDelete: number | null }} KeysState
+ * @typedef {{ open?: boolean, title?: string, body?: string, busy?: boolean, error?: string | null, sent?: string | null, confirmDelete?: number | null }} AnnounceState
  */
 
 /** @param {number} n @param {string} one @param {string} many */
@@ -40,6 +45,12 @@ export function meetDates(m) {
 /** Adresse publique : compétition (c) ou épreuve (e). @param {'c' | 'e'} scope @param {string} slug */
 export const publicUrl = (scope, slug) => location.origin + '/' + scope + '/' + encodeURIComponent(slug);
 
+/** @type {KeysState} */
+const NO_KEYS = { list: null, label: '', busy: false, error: null, created: null, copied: false, confirmDelete: null };
+
+/** Adresse de dépôt des programmes (POST, clé de dépôt en Authorization: Bearer). */
+export const ingestUrl = () => (typeof location === 'undefined' ? '' : location.origin) + '/api/ingest';
+
 export class AdminApp extends Component {
   constructor(/** @type {any} */ props) {
     super(props);
@@ -51,6 +62,8 @@ export class AdminApp extends Component {
       /** @type {string | null} */ listError: null,
       /** @type {ImportLine[]} */ imports: [],
       /** Clé 'm<id>' (compétition) ou 'c<id>' (épreuve). @type {Record<string, CardState>} */ cards: {},
+      /** Annonces, par id de compétition. @type {Record<number, AnnounceState>} */ announce: {},
+      /** Clés de dépôt. @type {KeysState} */ keys: NO_KEYS,
     };
     /** Envois d'import un par un, dans l'ordre de dépôt. @type {Promise<void>} */
     this.queue = Promise.resolve();
@@ -58,7 +71,7 @@ export class AdminApp extends Component {
   }
 
   componentDidMount() {
-    onUnauthorized(() => this.setState({ screen: 'login', user: null, meets: null, cards: {} }));
+    onUnauthorized(() => this.setState({ screen: 'login', user: null, meets: null, cards: {}, announce: {}, keys: NO_KEYS }));
     this.boot();
   }
 
@@ -69,7 +82,7 @@ export class AdminApp extends Component {
     try {
       const r = await api.me();
       this.setState({ screen: 'ready', user: r.user.username });
-      await this.loadList();
+      await Promise.all([this.loadList(), this.loadKeys()]);
     } catch (e) {
       this.setState({ screen: e instanceof ApiError && e.status === 401 ? 'login' : 'offline' });
     }
@@ -84,6 +97,53 @@ export class AdminApp extends Component {
     }
   }
 
+  /** @param {Partial<KeysState>} patch */
+  setKeys(patch) { this.setState((/** @type {any} */ s) => ({ keys: { ...s.keys, ...patch } })); }
+
+  async loadKeys() {
+    try {
+      const r = await api.keys();
+      this.setKeys({ list: r.keys });
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 401)) this.setKeys({ error: errorText(e) });
+    }
+  }
+
+  async createKey() {
+    const label = this.state.keys.label.trim();
+    if (!label || this.state.keys.busy) return;
+    this.setKeys({ busy: true, error: null, created: null, copied: false });
+    try {
+      const r = await api.createKey(label);
+      this.setKeys({ busy: false, label: '', created: { label: r.key.label, token: r.token } });
+      await this.loadKeys();
+    } catch (e) {
+      this.setKeys({ busy: false, error: errorText(e) });
+    }
+  }
+
+  /** @param {number} id */
+  async deleteKey(id) {
+    this.setKeys({ busy: true, error: null });
+    try {
+      await api.deleteKey(id);
+      this.setKeys({ busy: false, confirmDelete: null });
+      await this.loadKeys();
+    } catch (e) {
+      this.setKeys({ busy: false, confirmDelete: null, error: errorText(e) });
+    }
+  }
+
+  /** Copie de la clé sur geste explicite ; refusée : la clé reste affichée pour une copie manuelle. */
+  async copyKey() {
+    const created = this.state.keys.created;
+    if (!created) return;
+    try {
+      await navigator.clipboard.writeText(created.token);
+      this.setKeys({ copied: true });
+    } catch { /* copie manuelle depuis le champ */ }
+  }
+
   /** @param {{ name?: string, pw?: string, busy?: boolean, error?: string | null }} patch */
   setLogin(patch) { this.setState((/** @type {any} */ s) => ({ login: { ...s.login, ...patch } })); }
 
@@ -94,7 +154,7 @@ export class AdminApp extends Component {
     try {
       const r = await api.login(name.trim(), pw);
       this.setState({ screen: 'ready', user: r.user.username, login: { name: '', pw: '', busy: false, error: null } });
-      await this.loadList();
+      await Promise.all([this.loadList(), this.loadKeys()]);
     } catch (e) {
       this.setLogin({ busy: false, error: errorText(e) });
     }
@@ -102,11 +162,42 @@ export class AdminApp extends Component {
 
   async logout() {
     try { await api.logout(); } catch { /* session déjà fermée côté serveur */ }
-    this.setState({ screen: 'login', user: null, meets: null, cards: {}, imports: [] });
+    this.setState({ screen: 'login', user: null, meets: null, cards: {}, announce: {}, keys: NO_KEYS, imports: [] });
   }
 
   /** @param {string} key @param {CardState} patch */
   setCard(key, patch) { this.setState((/** @type {any} */ s) => ({ cards: { ...s.cards, [key]: { ...s.cards[key], ...patch } } })); }
+
+  /** @param {number} meetId @param {AnnounceState} patch */
+  setAnnounce(meetId, patch) { this.setState((/** @type {any} */ s) => ({ announce: { ...s.announce, [meetId]: { ...s.announce[meetId], ...patch } } })); }
+
+  /** @param {AdminMeet} m */
+  async sendAnnouncement(m) {
+    const a = /** @type {AnnounceState} */ (this.state.announce[m.id] || {});
+    const title = (a.title || '').trim(), body = (a.body || '').trim();
+    if (!title || !body || a.busy) return;
+    this.setAnnounce(m.id, { busy: true, error: null, sent: null });
+    try {
+      const r = await api.postAnnouncement(m.id, { title, body });
+      this.setAnnounce(m.id, { busy: false, open: false, title: '', body: '',
+        sent: 'Annonce envoyée : ' + plural(r.notifiedDevices, 'appareil notifié', 'appareils notifiés') + '.' });
+      await this.loadList();
+    } catch (e) {
+      this.setAnnounce(m.id, { busy: false, error: errorText(e) });
+    }
+  }
+
+  /** @param {AdminMeet} m @param {number} aid */
+  async deleteAnnouncement(m, aid) {
+    this.setAnnounce(m.id, { busy: true, error: null, sent: null });
+    try {
+      await api.deleteAnnouncement(m.id, aid);
+      this.setAnnounce(m.id, { busy: false, confirmDelete: null });
+      await this.loadList();
+    } catch (e) {
+      this.setAnnounce(m.id, { busy: false, confirmDelete: null, error: errorText(e) });
+    }
+  }
 
   /** @param {number} id @param {Partial<ImportLine>} patch */
   setLine(id, patch) {
@@ -207,7 +298,47 @@ export class AdminApp extends Component {
       ${st.meets === null ? (st.listError ? null : html`<p class="note" role="status">Chargement…</p>`)
         : st.meets.length === 0 ? html`<p class="note">Aucune compétition. Importer un premier fichier ci-dessus.</p>`
         : html`<ul class="stack plain">${st.meets.map((m) => html`<li key=${m.id}>${this.renderMeet(m, st.meets || [])}</li>`)}</ul>`}
+      ${this.renderKeys()}
     </main>`;
+  }
+
+  /** Clés de dépôt : un programme (script qui relaie les fichiers reçus par FTP…) importe avec l'une d'elles, au nom de ce compte. */
+  renderKeys() {
+    const k = this.state.keys;
+    return html`<section class="card stack" aria-labelledby="keys-title">
+      <h2 class="h2" id="keys-title">Dépôt automatique</h2>
+      <p class="small muted">Une clé de dépôt permet à un programme (par exemple le script qui reçoit les fichiers par FTP) d’importer des fichiers
+        dans ce compte, comme le bouton « Importer des fichiers ». Elle ne donne accès à rien d’autre. Adresse de dépôt :
+        <code class="prewrap">${ingestUrl()}</code></p>
+      ${k.error ? html`<p class="alert small" role="alert">${k.error}</p>` : null}
+      ${k.created ? html`<div class="ok-box stack-tight" role="status">
+        <p class="small">Clé « ${k.created.label} » créée. La copier maintenant : elle ne sera plus jamais affichée.</p>
+        <label class="field"><span class="sr-only">Clé de dépôt</span>
+          <input type="text" readonly value=${k.created.token} onFocus=${(/** @type {any} */ ev) => ev.currentTarget.select()} /></label>
+        <div class="row-btns">
+          <button type="button" class="btn btn-small" onClick=${() => this.copyKey()}>${k.copied ? 'Clé copiée' : 'Copier la clé'}</button>
+          <button type="button" class="btn btn-small btn-ghost" onClick=${() => this.setKeys({ created: null, copied: false })}>Masquer</button>
+        </div>
+      </div>` : null}
+      <form class="row-btns" onSubmit=${(/** @type {Event} */ ev) => { ev.preventDefault(); this.createKey(); }}>
+        <label class="field"><span>Nom de la nouvelle clé</span>
+          <input type="text" maxlength=${KEY_LABEL_MAX} placeholder="Script FTP" value=${k.label}
+            onInput=${(/** @type {any} */ ev) => this.setKeys({ label: ev.currentTarget.value })} /></label>
+        <button type="submit" class="btn btn-small btn-primary" disabled=${!k.label.trim() || k.busy}>Créer une clé</button>
+      </form>
+      ${k.list === null ? null : k.list.length === 0 ? html`<p class="note small">Aucune clé.</p>`
+        : html`<ul class="plain list">${k.list.map((x) => html`<li key=${x.id}><div class="stack-tight entry">
+          <p class="h3">${x.label}</p>
+          <p class="muted small">Créée : ${stampText(x.createdAt)} · ${x.lastUsedAt ? 'Dernier dépôt : ' + stampText(x.lastUsedAt) : 'Jamais utilisée'}</p>
+          ${k.confirmDelete === x.id
+            ? html`<span class="confirm" role="group" aria-label="Confirmer la révocation">
+                <span class="small">Révoquer « ${x.label} » ? Le programme qui l’utilise ne pourra plus déposer de fichiers.</span>
+                <button type="button" class="btn btn-small btn-danger" disabled=${k.busy} onClick=${() => this.deleteKey(x.id)}>Révoquer</button>
+                <button type="button" class="btn btn-small btn-ghost" onClick=${() => this.setKeys({ confirmDelete: null })}>Annuler</button>
+              </span>`
+            : html`<div class="row-btns"><button type="button" class="btn btn-small btn-ghost danger-text" onClick=${() => this.setKeys({ confirmDelete: x.id })}>Révoquer</button></div>`}
+        </div></li>`)}</ul>`}
+    </section>`;
   }
 
   renderLogin() {
@@ -304,6 +435,8 @@ export class AdminApp extends Component {
 
       <ul class="plain list">${m.competitions.map((c) => html`<li key=${c.id}>${this.renderCompetition(c, m, all)}</li>`)}</ul>
 
+      ${this.renderAnnouncements(m)}
+
       <div class="row-btns">
         ${cs.confirmDelete
           ? html`<span class="confirm" role="group" aria-label="Confirmer la suppression">
@@ -314,6 +447,47 @@ export class AdminApp extends Component {
           : html`<button type="button" class="btn btn-small btn-ghost danger-text" disabled=${!!cs.busy} onClick=${() => this.setCard(key, { confirmDelete: true })}>Supprimer la compétition</button>`}
       </div>
     </article>`;
+  }
+
+  /** Annonces de la compétition : rédaction, envoi aux suiveurs, liste des annonces publiées. @param {AdminMeet} m */
+  renderAnnouncements(m) {
+    const a = /** @type {AnnounceState} */ (this.state.announce[m.id] || {});
+    const title = a.title || '', body = a.body || '';
+    const ok = !!title.trim() && !!body.trim() && !a.busy;
+    return html`<section class="stack-tight entry" aria-labelledby=${'ann-' + m.id}>
+      <div class="card-head">
+        <h3 class="h3" id=${'ann-' + m.id}>Annonces</h3>
+        ${a.open ? null : html`<button type="button" class="btn btn-small btn-ghost" onClick=${() => this.setAnnounce(m.id, { open: true, error: null, sent: null })}>Écrire une annonce</button>`}
+      </div>
+      ${a.sent ? html`<p class="ok-box small" role="status">${a.sent}</p>` : null}
+      ${a.error ? html`<p class="alert small" role="alert">${a.error}</p>` : null}
+      ${a.open ? html`<form class="stack" onSubmit=${(/** @type {Event} */ ev) => { ev.preventDefault(); this.sendAnnouncement(m); }}>
+        <p class="small muted">Envoyée en notification à tous les appareils qui suivent un tireur, un club ou un arbitre de cette compétition, et affichée en tête de ses pages.</p>
+        <label class="field"><span>Titre</span>
+          <input type="text" maxlength=${TITLE_MAX} value=${title}
+            onInput=${(/** @type {any} */ ev) => this.setAnnounce(m.id, { title: ev.currentTarget.value })} /></label>
+        <label class="field"><span>Message</span>
+          <textarea rows="5" maxlength=${ANNOUNCEMENT_BODY_MAX} value=${body}
+            onInput=${(/** @type {any} */ ev) => this.setAnnounce(m.id, { body: ev.currentTarget.value })}></textarea>
+          <span class="faint small">${[...body].length} / ${ANNOUNCEMENT_BODY_MAX}</span></label>
+        <div class="row-btns">
+          <button type="submit" class="btn btn-small btn-primary" disabled=${!ok}>${a.busy ? 'Envoi…' : 'Envoyer à ' + plural(m.followers, 'suiveur', 'suiveurs')}</button>
+          <button type="button" class="btn btn-small btn-ghost" onClick=${() => this.setAnnounce(m.id, { open: false, error: null })}>Annuler</button>
+        </div>
+      </form>` : null}
+      ${m.announcements.length ? html`<ul class="plain stack-tight">${m.announcements.map((n) => html`<li key=${n.id} class="news">
+        <p class="faint small">${stampText(n.createdAt)}</p>
+        <p><strong>${n.title}</strong></p>
+        <p class="prewrap">${n.body}</p>
+        ${a.confirmDelete === n.id
+          ? html`<span class="confirm" role="group" aria-label="Confirmer le retrait">
+              <span class="small">Retirer l’annonce des pages ? Les notifications déjà reçues restent sur les appareils.</span>
+              <button type="button" class="btn btn-small btn-danger" disabled=${!!a.busy} onClick=${() => this.deleteAnnouncement(m, n.id)}>Retirer</button>
+              <button type="button" class="btn btn-small btn-ghost" onClick=${() => this.setAnnounce(m.id, { confirmDelete: null })}>Annuler</button>
+            </span>`
+          : html`<button type="button" class="linkbtn small danger-text" onClick=${() => this.setAnnounce(m.id, { confirmDelete: n.id })}>Retirer</button>`}
+      </li>`)}</ul>` : null}
+    </section>`;
   }
 
   /** @param {AdminCompetition} c @param {AdminMeet} meet @param {AdminMeet[]} all */

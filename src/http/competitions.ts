@@ -1,13 +1,15 @@
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import type { Db } from '../db/index.ts';
 import type { Push } from '../ports.ts';
+import { createApiKey, listApiKeys, revokeApiKey } from '../usecases/api-keys.ts';
+import { ANNOUNCEMENT_BODY_MAX, postAnnouncement, removeAnnouncement } from '../usecases/announcements.ts';
 import { AppError, InvalidInputError, NotFoundError } from '../usecases/context.ts';
 import { importFile } from '../usecases/import.ts';
 import { listMeets, removeCompetition, removeMeet, renameMeet, updateCompetition } from '../usecases/meets.ts';
 import { type AuthEnv, requireUser } from './auth.ts';
 import { jsonBody, noBody, str } from './validate.ts';
 
-// Routes /api/admin : espace de l'organisateur connecté (cookie mg_session). Regroupements (meets), épreuves, import.
+// Routes /api/admin : espace de l'organisateur connecté (cookie mg_session). Regroupements (meets) et leurs annonces, épreuves, import, clés de dépôt.
 
 // background : reçoit les envois de notifications lancés après la réponse.
 export type AdminDeps = { db: Db; now: () => Date; push: Push | undefined; background: (task: Promise<void>) => void };
@@ -34,6 +36,18 @@ function fileName(raw: string | undefined): string | null {
   }
 }
 
+// Import d'un fichier au nom de l'organisateur (session ou clé de dépôt). Corps : octets bruts du fichier (limite MAX_IMPORT_BYTES
+// posée dans app.ts). force=1 : accepte un fichier plus ancien. Notifications envoyées après la réponse.
+export async function importRequest(c: Context, deps: AdminDeps, userId: number): Promise<Response> {
+  const type = (c.req.header('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
+  if (!IMPORT_TYPES.has(type)) throw new AppError('unsupported_media_type', 'fichier XML attendu');
+  const bytes = new Uint8Array(await c.req.arrayBuffer());
+  const { result, done } = importFile({ db: deps.db, now: deps.now() }, deps.push, userId, bytes,
+    { fileName: fileName(c.req.header('x-file-name')), force: c.req.query('force') === '1' });
+  deps.background(done);
+  return c.json(result);
+}
+
 export function createAdminRoutes(deps: AdminDeps): Hono<AuthEnv> {
   const r = new Hono<AuthEnv>();
   const base = () => ({ db: deps.db, now: deps.now() });
@@ -52,6 +66,26 @@ export function createAdminRoutes(deps: AdminDeps): Hono<AuthEnv> {
     const id = idOf(c.req.param('id'), 'compétition');
     await noBody(c);
     removeMeet(base(), user.id, id);
+    return c.json({ ok: true });
+  });
+
+  // Annonce envoyée en notification aux appareils qui suivent quelque chose dans la compétition ; envoi après la réponse.
+  r.post('/meets/:id/announcements', async (c) => {
+    const user = requireUser(c);
+    const id = idOf(c.req.param('id'), 'compétition');
+    const body = await jsonBody(c, ['title', 'body']);
+    const input = { title: str(body.title, 'title'), body: str(body.body, 'body', ANNOUNCEMENT_BODY_MAX * 4) };
+    const { done, ...result } = postAnnouncement(base(), deps.push, user.id, id, input);
+    deps.background(done);
+    return c.json(result);
+  });
+
+  r.delete('/meets/:id/announcements/:aid', async (c) => {
+    const user = requireUser(c);
+    const id = idOf(c.req.param('id'), 'compétition');
+    const aid = idOf(c.req.param('aid'), 'annonce');
+    await noBody(c);
+    removeAnnouncement(base(), user.id, id, aid);
     return c.json({ ok: true });
   });
 
@@ -76,16 +110,24 @@ export function createAdminRoutes(deps: AdminDeps): Hono<AuthEnv> {
     return c.json({ ok: true });
   });
 
-  // Corps : octets bruts du fichier (limite MAX_IMPORT_BYTES posée dans app.ts). force=1 : accepte un fichier plus ancien.
-  r.post('/import', async (c) => {
+  r.post('/import', (c) => importRequest(c, deps, requireUser(c).id));
+
+  // Clés de dépôt de l'organisateur. La clé en clair n'est renvoyée qu'à sa création.
+  r.get('/keys', (c) => c.json({ keys: listApiKeys(base(), requireUser(c).id) }));
+
+  r.post('/keys', async (c) => {
     const user = requireUser(c);
-    const type = (c.req.header('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
-    if (!IMPORT_TYPES.has(type)) throw new AppError('unsupported_media_type', 'fichier XML attendu');
-    const bytes = new Uint8Array(await c.req.arrayBuffer());
-    const { result, done } = importFile(base(), deps.push, user.id, bytes,
-      { fileName: fileName(c.req.header('x-file-name')), force: c.req.query('force') === '1' });
-    deps.background(done);
-    return c.json(result);
+    const body = await jsonBody(c, ['label']);
+    c.header('Cache-Control', 'no-store');
+    return c.json(createApiKey(base(), user.id, str(body.label, 'label', 200)));
+  });
+
+  r.delete('/keys/:id', async (c) => {
+    const user = requireUser(c);
+    const id = idOf(c.req.param('id'), 'clé');
+    await noBody(c);
+    revokeApiKey(base(), user.id, id);
+    return c.json({ ok: true });
   });
 
   return r;
