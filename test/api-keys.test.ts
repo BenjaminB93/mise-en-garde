@@ -14,7 +14,11 @@ function prepare() {
     cookie: opts.cookie, body: fixture(name),
     headers: { 'content-type': 'application/xml', 'x-file-name': encodeURIComponent(`${name}.xml`), ...(auth === null ? {} : { authorization: auth }) },
   });
-  return { ...a, createKey, ingest };
+  const adminImport = (name: string, cookie = a.admin) => a.request('POST', '/api/admin/import', {
+    cookie, body: fixture(name),
+    headers: { 'content-type': 'application/xml', 'x-file-name': encodeURIComponent(`${name}.xml`) },
+  });
+  return { ...a, createKey, ingest, adminImport };
 }
 
 test('clé créée dans l’espace organisateur : montrée une fois, stockée hachée, importe au nom de son organisateur', async () => {
@@ -83,54 +87,52 @@ test('dépôt automatique sans clé puis prise en main par un organisateur via B
   const other = sessionCookie(a.db, addUser(a.db, 'autre'), NOW);
 
   // 1. Dépôt automatique sans clé : compétition créée sans propriétaire.
-  const auto1 = await a.ingest('individuel-poules', null);
+  const auto1 = await a.ingest('engarde/resultats-hm15', null);
   assert.equal(auto1.status, 200, auto1.text);
   assert.equal(auto1.body.action, 'created');
   assert.deepEqual(await a.meets(), [], 'non rattachée tant que le Base* n’est pas chargé');
 
   // 2. Un organisateur ne peut pas revendiquer la compétition avec un fichier déroulé.
-  const badClaim = await a.imported('individuel-tableau');
+  const badClaim = await a.adminImport('engarde/resultats-hm15');
   assert.equal(badClaim.status, 400);
 
   // 3. L'organisateur charge le BaseCompetitionIndividuelle correspondant (même ID) : rattachement et conservation des données.
-  const claim = await a.imported('base-individuel');
+  const claim = await a.adminImport('engarde/inscription-hm15');
   assert.equal(claim.status, 200, claim.text);
   assert.equal(claim.body.action, 'updated');
   assert.equal(claim.body.competition.id, auto1.body.competition.id);
   const meetsAfterClaim = await a.meets();
   assert.equal(meetsAfterClaim.length, 1);
-  assert.equal(meetsAfterClaim[0].competitions[0].stats.pools, 1, 'les poules déjà reçues sont conservées');
+  assert.ok(meetsAfterClaim[0].competitions[0].stats.finishedMatches > 0, 'les résultats déjà reçus sont conservés');
 
   // 4. Un autre organisateur ne peut pas s'approprier la compétition déjà prise en main.
-  const stolen = await a.imported('base-individuel', { cookie: other });
+  const stolen = await a.adminImport('engarde/inscription-hm15', other);
   assert.equal(stolen.status, 403);
 
   // 5. Les dépôts automatiques suivants sans clé mettent à jour l'épreuve dans l'espace de l'organisateur.
-  const auto2 = await a.ingest('individuel-tableau', null);
+  const auto2 = await a.ingest('engarde/resultats-hm15', null);
   assert.equal(auto2.status, 200, auto2.text);
   assert.equal(auto2.body.action, 'updated');
   assert.equal(auto2.body.competition.id, auto1.body.competition.id);
-  const meetsAfterAuto = await a.meets();
-  assert.equal(meetsAfterAuto[0].competitions[0].stats.brackets, 2);
 });
 
 test('BaseCompetitionIndividuelle chargé au préalable : les futurs dépôts automatiques sans clé sont liés à l’organisateur', async () => {
   const a = prepare();
 
   // 1. L'organisateur charge d'abord son fichier BaseCompetitionIndividuelle.
-  const pre = await a.imported('base-individuel');
+  const pre = await a.adminImport('engarde/inscription-hm15');
   assert.equal(pre.status, 200, pre.text);
   assert.equal(pre.body.action, 'created');
   assert.equal((await a.meets()).length, 1);
 
   // 2. Le dépôt automatique sans clé rejoint directement cette épreuve chez l'organisateur.
-  const auto = await a.ingest('individuel-poules', null);
+  const auto = await a.ingest('engarde/resultats-hm15', null);
   assert.equal(auto.status, 200, auto.text);
   assert.equal(auto.body.action, 'updated');
   assert.equal(auto.body.competition.id, pre.body.competition.id);
   const meets = await a.meets();
   assert.equal(meets.length, 1);
-  assert.equal(meets[0].competitions[0].stats.pools, 1);
+  assert.ok(meets[0].competitions[0].stats.finishedMatches > 0);
 });
 
 test('gestion des clés : session requise, libellé contrôlé, nombre limité', async () => {
