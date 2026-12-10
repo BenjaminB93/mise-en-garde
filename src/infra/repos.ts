@@ -185,7 +185,7 @@ export function refreshMeetStartDate(db: Db, id: number): void {
 export type MeetCandidateRow = { id: number; organizerKey: string | null; titleKey: string; start: string | null; end: string | null };
 
 // Regroupements de l'organisateur avec la plus ancienne et la plus récente date de leurs épreuves (choix du regroupement d'accueil).
-export function listMeetCandidates(db: Db, ownerId: number|null): MeetCandidateRow[] {
+export function listMeetCandidates(db: Db, ownerId: number | null): MeetCandidateRow[] {
   return all<MeetCandidateRow>(db, `SELECT m.id, m.organizer_key AS organizerKey, m.title_key AS titleKey, m.start_date AS start,
     coalesce((SELECT max(json_extract(c.snapshot, '$.date')) FROM competitions c WHERE c.meet_id = m.id), m.start_date) AS end
     FROM meets m WHERE m.owner_id IS ? ORDER BY m.id`, ownerId);
