@@ -6,6 +6,21 @@ import { competitionLabel, type Snapshot } from './competition.ts';
 // Écart maximal, en jours, entre la date d'une épreuve et chaque date de son regroupement.
 export const MEET_WINDOW_DAYS = 5;
 
+const CATEGORY_ALIASES: Record<string, string> = {
+  M7: 'M7', POUSSINS: 'M7', POUSSIN: 'M7',
+  M9: 'M9', PUPILLES: 'M9', PUPILLE: 'M9',
+  M11: 'M11', BENJAMINS: 'M11', BENJAMIN: 'M11',
+  M13: 'M13',
+  M14: 'M14',
+  M15: 'M15', MINIMES: 'M15', MINIME: 'M15',
+  M17: 'M17', CADETS: 'M17', CADET: 'M17',
+  M20: 'M20', JUNIORS: 'M20', JUNIOR: 'M20',
+  M23: 'M23', ESPOIRS: 'M23', ESPOIR: 'M23',
+  SENIOR: 'SENIOR', SENIORS: 'SENIOR', S: 'SENIOR',
+  VETERAN: 'VETERAN', VETERANS: 'VETERAN', V: 'VETERAN',
+  V1: 'V1', V2: 'V2', V3: 'V3', V4: 'V4',
+};
+
 // Sans diacritiques, minuscules, toute suite de caractères non alphanumériques réduite à un espace.
 function normalizeText(raw: string): string {
   return raw.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -19,7 +34,13 @@ export function organizerKey(raw: string | null): string | null {
 }
 
 function normalizedCategory(category: string | null): string {
-  return (category ?? '').trim().toUpperCase();
+  if (!category) return '';
+  const clean = category
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '') // retire les accents (Sénior -> SENIOR)
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '');      // retire espaces, tirets, parenthèses
+  return CATEGORY_ALIASES[clean] ?? clean;
 }
 
 // Avec ID fédéral : `fed:<ID>:<arme><sexe>:<catégorie>` ; sinon `t:<titre normalisé>:<date>:<arme><sexe>:<catégorie>`.
