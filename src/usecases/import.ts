@@ -11,7 +11,7 @@ import {
 import { newToken } from '../infra/secrets.ts';
 import type { Push } from '../ports.ts';
 import { ClosedError, participantCount, readSnapshot } from './competitions.ts';
-import { type Base, AppError, nowIso } from './context.ts';
+import { type Base, AppError, InvalidInputError, nowIso } from './context.ts';
 import { placeImported, refreshMeet } from './meets.ts';
 import { notifyEvents } from './notify.ts';
 
