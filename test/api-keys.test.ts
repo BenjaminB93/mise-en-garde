@@ -64,7 +64,7 @@ test('ingest : dépôt anonyme sans clé, mais clé invalide ou révoquée refus
   }
 
   // Sans clé mais avec un cookie de session : traité comme dépôt anonyme (la session n'est pas utilisée sur /api/ingest).
-  const anonWithCookie = await a.ingest('individuel-poules', null, { cookie: a.admin });
+  const anonWithCookie = await a.ingest('engarde/resultats-dm15', null, { cookie: a.admin });
   assert.equal(anonWithCookie.status, 200);
   assert.deepEqual(await a.meets(), [], 'la session ne rattache pas un dépôt /api/ingest');
 
