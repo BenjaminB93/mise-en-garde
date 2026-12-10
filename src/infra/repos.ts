@@ -241,7 +241,7 @@ const COMPETITION_COLS = `id, owner_id AS ownerId, meet_id AS meetId, slug, titl
 type RawCompetition = Omit<CompetitionRow, 'placedManually'> & { placedManually: number };
 const competitionOf = (r: RawCompetition | undefined): CompetitionRow | undefined => r && { ...r, placedManually: r.placedManually === 1 };
 
-export function insertCompetition(db: Db, c: { ownerId: number; meetId: number; slug: string; title: string; identityKey: string;
+export function insertCompetition(db: Db, c: { ownerId: number | null; meetId: number; slug: string; title: string; identityKey: string;
   snapshot: string; importedAt: string; createdAt: string }): number {
   const row = one<{ id: number }>(db, `INSERT INTO competitions (owner_id, meet_id, slug, title, identity_key, snapshot, imported_at, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`, c.ownerId, c.meetId, c.slug, c.title, c.identityKey, c.snapshot, c.importedAt, c.createdAt);
