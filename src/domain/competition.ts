@@ -87,6 +87,7 @@ export type Bracket = {
 
 export type Snapshot = {
   kind: Kind;
+  isBase: boolean;
   title: string;            // TitreLong, sinon TitreCourt, sinon libellé construit
   federationId: string | null; // attribut ID de la racine (numéro de l'épreuve à la fédération) ; null si absent ou « 0 »
   organizer: string | null; // Organisateur (absent des fichiers d'inscription de l'extranet)
