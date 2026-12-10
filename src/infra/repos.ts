@@ -140,7 +140,7 @@ export function deletePushEndpoint(db: Db, endpoint: string): void {
 // ---------- regroupements (meets) ----------
 
 export type MeetRow = {
-  id: number; ownerId: number; slug: string; salt: string; title: string; titleKey: string;
+  id: number; ownerId: number | null; slug: string; salt: string; title: string; titleKey: string;
   organizer: string | null; organizerKey: string | null; place: string | null; startDate: string | null; createdAt: string;
 };
 const MEET_COLS = `id, owner_id AS ownerId, slug, salt, title, title_key AS titleKey, organizer, organizer_key AS organizerKey, place,
@@ -185,10 +185,10 @@ export function refreshMeetStartDate(db: Db, id: number): void {
 export type MeetCandidateRow = { id: number; organizerKey: string | null; titleKey: string; start: string | null; end: string | null };
 
 // Regroupements de l'organisateur avec la plus ancienne et la plus récente date de leurs épreuves (choix du regroupement d'accueil).
-export function listMeetCandidates(db: Db, ownerId: number): MeetCandidateRow[] {
+export function listMeetCandidates(db: Db, ownerId: number | null): MeetCandidateRow[] {
   return all<MeetCandidateRow>(db, `SELECT m.id, m.organizer_key AS organizerKey, m.title_key AS titleKey, m.start_date AS start,
     coalesce((SELECT max(json_extract(c.snapshot, '$.date')) FROM competitions c WHERE c.meet_id = m.id), m.start_date) AS end
-    FROM meets m WHERE m.owner_id = ? ORDER BY m.id`, ownerId);
+    FROM meets m WHERE m.owner_id IS ? ORDER BY m.id`, ownerId);
 }
 
 // Plus ancienne et plus récente date des autres épreuves du regroupement, null s'il n'y en a pas.
@@ -233,7 +233,7 @@ export function meetFollowerCount(db: Db, meetId: number): number {
 // ---------- épreuves (competitions) ----------
 
 export type CompetitionRow = {
-  id: number; ownerId: number; meetId: number; slug: string; title: string; identityKey: string; placedManually: boolean;
+  id: number; ownerId: number | null; meetId: number; slug: string; title: string; identityKey: string; placedManually: boolean;
   snapshot: string; importedAt: string; closedAt: string | null; createdAt: string;
 };
 const COMPETITION_COLS = `id, owner_id AS ownerId, meet_id AS meetId, slug, title, identity_key AS identityKey,
@@ -241,7 +241,7 @@ const COMPETITION_COLS = `id, owner_id AS ownerId, meet_id AS meetId, slug, titl
 type RawCompetition = Omit<CompetitionRow, 'placedManually'> & { placedManually: number };
 const competitionOf = (r: RawCompetition | undefined): CompetitionRow | undefined => r && { ...r, placedManually: r.placedManually === 1 };
 
-export function insertCompetition(db: Db, c: { ownerId: number; meetId: number; slug: string; title: string; identityKey: string;
+export function insertCompetition(db: Db, c: { ownerId: number | null; meetId: number; slug: string; title: string; identityKey: string;
   snapshot: string; importedAt: string; createdAt: string }): number {
   const row = one<{ id: number }>(db, `INSERT INTO competitions (owner_id, meet_id, slug, title, identity_key, snapshot, imported_at, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`, c.ownerId, c.meetId, c.slug, c.title, c.identityKey, c.snapshot, c.importedAt, c.createdAt);
@@ -256,8 +256,15 @@ export function getCompetitionBySlug(db: Db, slug: string): CompetitionRow | und
   return competitionOf(one<RawCompetition>(db, `SELECT ${COMPETITION_COLS} FROM competitions WHERE slug = ?`, slug));
 }
 
-export function getCompetitionByIdentity(db: Db, ownerId: number, identityKey: string): CompetitionRow | undefined {
-  return competitionOf(one<RawCompetition>(db, `SELECT ${COMPETITION_COLS} FROM competitions WHERE owner_id = ? AND identity_key = ?`, ownerId, identityKey));
+export function getCompetitionByIdentity(db: Db, identityKey: string): CompetitionRow | undefined {
+  return competitionOf(one<RawCompetition>(db, `SELECT ${COMPETITION_COLS} FROM competitions WHERE identity_key = ?`, identityKey));
+}
+
+// Rattacher une compétition (et son meet s'il était orphelin) à un organisateur :
+export function claimCompetitionOwner(db: Db, competitionId: number, ownerId: number): void {
+  db.prepare('UPDATE competitions SET owner_id = ? WHERE id = ?').run(ownerId, competitionId);
+  db.prepare(`UPDATE meets SET owner_id = ? WHERE id = (SELECT meet_id FROM competitions WHERE id = ?) AND owner_id IS NULL`)
+    .run(ownerId, competitionId);
 }
 
 export function listMeetCompetitions(db: Db, meetId: number): CompetitionRow[] {

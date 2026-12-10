@@ -38,7 +38,7 @@ function fileName(raw: string | undefined): string | null {
 
 // Import d'un fichier au nom de l'organisateur (session ou clé de dépôt). Corps : octets bruts du fichier (limite MAX_IMPORT_BYTES
 // posée dans app.ts). force=1 : accepte un fichier plus ancien. Notifications envoyées après la réponse.
-export async function importRequest(c: Context, deps: AdminDeps, userId: number): Promise<Response> {
+export async function importRequest(c: Context, deps: AdminDeps, userId: number|null): Promise<Response> {
   const type = (c.req.header('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
   if (!IMPORT_TYPES.has(type)) throw new AppError('unsupported_media_type', 'fichier XML attendu');
   const bytes = new Uint8Array(await c.req.arrayBuffer());

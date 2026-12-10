@@ -318,6 +318,7 @@ export function parseFieXml(text: string): Snapshot {
 
   return {
     kind,
+    isBase: base,
     title: attr(root, 'TitreLong') ?? attr(root, 'TitreCourt') ?? (built || 'Compétition'),
     federationId: federationId === null || /^0+$/.test(federationId) ? null : federationId,
     organizer: attr(root, 'Organisateur'),

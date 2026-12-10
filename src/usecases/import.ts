@@ -5,13 +5,13 @@ import { ImportFormatError, parseFieXml } from '../domain/fie-xml.ts';
 import { competitionTitle, identityKey } from '../domain/meets.ts';
 import { decodeXmlBytes } from '../domain/text-decoding.ts';
 import {
-  type CompetitionRow, type MeetRow, getCompetition, getCompetitionByIdentity, getMeet, insertCompetition, insertEventIfNew, insertImport,
-  updateCompetitionImport,
+  type CompetitionRow, type MeetRow, claimCompetitionOwner, getCompetition, getCompetitionByIdentity, getMeet,
+  insertCompetition, insertEventIfNew, insertImport, updateCompetitionImport,
 } from '../infra/repos.ts';
 import { newToken } from '../infra/secrets.ts';
 import type { Push } from '../ports.ts';
 import { ClosedError, participantCount, readSnapshot } from './competitions.ts';
-import { type Base, AppError, nowIso } from './context.ts';
+import { type Base, AppError, InvalidInputError, nowIso } from './context.ts';
 import { placeImported, refreshMeet } from './meets.ts';
 import { notifyEvents } from './notify.ts';
 
@@ -51,16 +51,36 @@ function parse(bytes: Uint8Array): Snapshot {
 }
 
 // done : fin des envois de notifications, à ne pas attendre avant de répondre.
-export function importFile(b: Base, push: Push | undefined, ownerId: number, bytes: Uint8Array,
+export function importFile(b: Base, push: Push | undefined, ownerId: number | null, bytes: Uint8Array,
   opts: { fileName: string | null; force: boolean }): { result: ImportResult; done: Promise<void> } {
   const snapshot = parse(bytes);
   const identity = identityKey(snapshot);
-  const existing = getCompetitionByIdentity(b.db, ownerId, identity) ?? null;
+  const existing = getCompetitionByIdentity(b.db, identity) ?? null;
   const incoming = finishedMatchCount(snapshot);
+
+ // 1. Validation pour un organisateur connecté (/api/admin/import ou /api/ingest avec clé)
+  if (ownerId !== null) {
+    if (existing && existing.ownerId !== null && existing.ownerId !== ownerId) {
+      throw new AppError('forbidden', 'cette compétition est déjà gérée par un autre organisateur');
+    }
+    // Si la compétition existe déjà en mode anonyme (créée par dépôt automatique),
+    // l'organisateur doit fournir le fichier Base* avec un ID valide pour en prendre la main.
+    if (existing && existing.ownerId === null && (!snapshot.isBase || snapshot.federationId === null)) {
+      throw new InvalidInputError('un fichier BaseCompetition avec un ID valide est requis pour prendre la main sur une compétition existante');
+    }
+  }
+
+  // 2. Protection des compétitions déjà revendiquées contre les dépôts automatiques de fichiers Base*
+  if (ownerId === null && existing && existing.ownerId !== null && snapshot.isBase) {
+    throw new AppError('forbidden', 'impossible d’écraser une compétition appropriée avec un fichier de base anonyme');
+  }
+
+  // 3. Vérification de clôture et d'antériorité (sauf si l'organisateur prend la main sur une épreuve vierge/en cours via Base*)
+  const isInitialClaim = ownerId !== null && (!existing || existing.ownerId === null);
   if (existing) {
     if (existing.closedAt !== null) throw new ClosedError(existing.id);
     const current = readSnapshot(existing);
-    if (!opts.force && (incoming < finishedMatchCount(current) || (!hasPhases(snapshot) && hasPhases(current)))) {
+    if (!opts.force && !isInitialClaim && (incoming < finishedMatchCount(current) || (!hasPhases(snapshot) && hasPhases(current)))) {
       throw new OlderFileError(finishedMatchCount(current), incoming, existing.id);
     }
   }
@@ -74,9 +94,21 @@ export function importFile(b: Base, push: Push | undefined, ownerId: number, byt
     let id: number;
     if (existing) {
       id = existing.id;
-      updateCompetitionImport(b.db, id, { title, snapshot: JSON.stringify(snapshot), importedAt: now });
-      placeImported(b, ownerId, existing, snapshot);
+      // Si l'organisateur revendique une épreuve créée par dépôt automatique
+      if (ownerId !== null && existing.ownerId === null) {
+        claimCompetitionOwner(b.db, id, ownerId);
+        existing.ownerId = ownerId;
+      }
+      const effectiveOwnerId = ownerId ?? existing.ownerId;
+
+      // Si l'organisateur importe son Base* alors que des résultats live ont déjà été déposés,
+      // on peut soit remplacer le snapshot (si l'épreuve n'a pas encore démarré), soit ne pas écraser les poules/tableaux existants.
+      if (!(isInitialClaim && hasPhases(readSnapshot(existing)) && !hasPhases(snapshot))) {
+        updateCompetitionImport(b.db, id, { title, snapshot: JSON.stringify(snapshot), importedAt: now });
+      }
+      placeImported(b, effectiveOwnerId, existing, snapshot);
     } else {
+      // Création : soit par dépôt automatique (ownerId = null), soit pré-création par l'organisateur (ownerId = user.id)
       const meetId = placeImported(b, ownerId, null, snapshot);
       id = insertCompetition(b.db, {
         ownerId, meetId, slug: newToken(16), title, identityKey: identity, snapshot: JSON.stringify(snapshot), importedAt: now, createdAt: now,
