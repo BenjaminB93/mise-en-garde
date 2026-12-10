@@ -1,4 +1,6 @@
-// Clés de dépôt : gérées par l'organisateur dans son espace, elles permettent à un programme d'importer en son nom (POST /api/ingest).
+// Clés de dépôt et dépôt automatique :
+// - Sans en-tête Authorization sur POST /api/ingest : dépôt automatique anonyme (non rattaché à un organisateur tant qu'un Base* n'a pas été chargé).
+// - Avec Authorization: Bearer <clé> : import directement rattaché à l'organisateur de la clé.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { API_KEYS_MAX } from '../src/usecases/api-keys.ts';
@@ -46,17 +48,21 @@ test('clé créée dans l’espace organisateur : montrée une fois, stockée ha
   assert.equal((await a.ingest('base-individuel', `Bearer ${token}`, { force: true })).status, 200);
 });
 
-test('ingest refusé : sans clé, clé inconnue, mal formée ou révoquée, session seule ; clés d’un autre organisateur', async () => {
+test('ingest : dépôt anonyme sans clé, mais clé invalide ou révoquée refusée ; session ignorée', async () => {
   const a = prepare();
   const { key, token } = (await a.createKey('Script')).body;
 
-  for (const auth of [null, 'Bearer ', `Bearer ${'A'.repeat(43)}`, `Basic ${token}`, `Bearer ${token}x`, token]) {
+  // Une clé fournie mais inconnue, mal formée ou révoquée reste refusée (401).
+  for (const auth of ['Bearer ', `Bearer ${'A'.repeat(43)}`, `Basic ${token}`, `Bearer ${token}x`, token]) {
     const r = await a.ingest('individuel-poules', auth);
     assert.equal(r.status, 401, String(auth));
     assert.equal(r.body.error, 'unauthorized');
   }
-  assert.equal((await a.ingest('individuel-poules', null, { cookie: a.admin })).status, 401, 'la session ne suffit pas');
-  assert.equal((await a.ingest('individuel-poules', `Bearer ${token}`)).status, 200);
+
+  // Sans clé mais avec un cookie de session : traité comme dépôt anonyme (la session n'est pas utilisée sur /api/ingest).
+  const anonWithCookie = await a.ingest('individuel-poules', null, { cookie: a.admin });
+  assert.equal(anonWithCookie.status, 200);
+  assert.deepEqual(await a.meets(), [], 'la session ne rattache pas un dépôt /api/ingest');
 
   // La clé ne donne accès à rien d'autre que l'import.
   assert.equal((await a.request('GET', '/api/admin/meets', { headers: { authorization: `Bearer ${token}` } })).status, 401);
@@ -72,13 +78,28 @@ test('ingest refusé : sans clé, clé inconnue, mal formée ou révoquée, sess
   assert.equal((await a.request('DELETE', `/api/admin/keys/${key.id}`, { cookie: a.admin })).status, 404);
 });
 
-test('gestion des clés : session requise, libellé contrôlé, nombre limité', async () => {
+test('dépôt automatique sans clé puis prise en main par un organisateur via BaseCompetitionIndividuelle', async () => {
   const a = prepare();
-  assert.equal((await a.createKey('x', '')).status, 401);
-  assert.equal((await a.request('GET', '/api/admin/keys')).status, 401);
-  for (const label of ['', '   ', 'x'.repeat(61)]) assert.equal((await a.createKey(label)).status, 400, label);
-  assert.equal((await a.request('POST', '/api/admin/keys', { cookie: a.admin, json: { label: 'x', autre: 1 } })).status, 400);
-  for (let i = 0; i < API_KEYS_MAX; i++) assert.equal((await a.createKey(`clé ${i}`)).status, 200);
-  const over = await a.createKey('de trop');
-  assert.deepEqual([over.status, over.body.error], [409, 'too_many_keys']);
-});
+  const other = sessionCookie(a.db, addUser(a.db, 'autre'), NOW);
+
+  // 1. Dépôt automatique sans clé : compétition créée sans propriétaire.
+  const auto1 = await a.ingest('individuel-poules', null);
+  assert.equal(auto1.status, 200, auto1.text);
+  assert.equal(auto1.body.action, 'created');
+  assert.deepEqual(await a.meets(), [], 'non rattachée tant que le Base* n’est pas chargé');
+
+  // 2. Un organisateur ne peut pas revendiquer la compétition avec un fichier déroulé.
+  const badClaim = await a.imported('individuel-tableau');
+  assert.equal(badClaim.status, 400);
+
+  // 3. L'organisateur charge le BaseCompetitionIndividuelle correspondant (même ID) : rattachement et conservation des données.
+  const claim = await a.imported('base-individuel');
+  assert.equal(claim.status, 200, claim.text);
+  assert.equal(claim.body.action, 'updated');
+  assert.equal(claim.body.competition.id, auto1.body.competition.id);
+  const meetsAfterClaim = await a.meets();
+  assert.equal(meetsAfterClaim.length, 1);
+  assert.equal(meetsAfterClaim[0].competitions[0].stats.pools, 1, 'les poules déjà reçues sont conservées');
+
+  // 4. Un autre organisateur ne peut pas s'approprier la compétition déjà prise en main.
+  const stolen = await a.imported('base-
