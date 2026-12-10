@@ -5,8 +5,8 @@ import { ImportFormatError, parseFieXml } from '../domain/fie-xml.ts';
 import { competitionTitle, identityKey } from '../domain/meets.ts';
 import { decodeXmlBytes } from '../domain/text-decoding.ts';
 import {
-  type CompetitionRow, type MeetRow, getCompetition, getCompetitionByIdentity, getMeet, insertCompetition, insertEventIfNew, insertImport,
-  updateCompetitionImport,
+  type CompetitionRow, type MeetRow, claimCompetitionOwner, getCompetition, getCompetitionByIdentity, getMeet,
+  insertCompetition, insertEventIfNew, insertImport, updateCompetitionImport,
 } from '../infra/repos.ts';
 import { newToken } from '../infra/secrets.ts';
 import type { Push } from '../ports.ts';
