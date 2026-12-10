@@ -49,7 +49,7 @@ export function removeMeet(b: Base, ownerId: number, id: number): void {
 }
 
 // slug : 128 bits aléatoires (22 caractères base64url), partie secrète du lien public.
-function createMeetFor(b: Base, ownerId: number, s: Snapshot): number {
+function createMeetFor(b: Base, ownerId: number | null, s: Snapshot): number {
   return insertMeet(b.db, {
     ownerId, slug: newToken(16), salt: newSalt(), title: meetTitle(s), titleKey: meetTitleKey(s),
     organizer: s.organizer, organizerKey: organizerKey(s.organizer), place: s.place, startDate: s.date, createdAt: nowIso(b),
