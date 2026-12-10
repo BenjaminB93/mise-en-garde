@@ -58,15 +58,15 @@ export function importFile(b: Base, push: Push | undefined, ownerId: number | nu
   const existing = getCompetitionByIdentity(b.db, identity) ?? null;
   const incoming = finishedMatchCount(snapshot);
 
-  // 1. Validation de la prise en main manuelle (/api/admin/import)
+ // 1. Validation pour un organisateur connecté (/api/admin/import ou /api/ingest avec clé)
   if (ownerId !== null) {
     if (existing && existing.ownerId !== null && existing.ownerId !== ownerId) {
       throw new AppError('forbidden', 'cette compétition est déjà gérée par un autre organisateur');
     }
-    // Pour revendiquer une compétition (nouvelle ou anonyme), il faut un fichier Base* avec un ID FIE valide
-    const isClaiming = !existing || existing.ownerId === null;
-    if (isClaiming && (!snapshot.isBase || snapshot.federationId === null)) {
-      throw new AppError('invalid_claim', 'un fichier BaseCompetition avec un ID valide est requis pour prendre la main sur une compétition');
+    // Si la compétition existe déjà en mode anonyme (créée par dépôt automatique),
+    // l'organisateur doit fournir le fichier Base* avec un ID valide pour en prendre la main.
+    if (existing && existing.ownerId === null && (!snapshot.isBase || snapshot.federationId === null)) {
+      throw new InvalidInputError('un fichier BaseCompetition avec un ID valide est requis pour prendre la main sur une compétition existante');
     }
   }
 
