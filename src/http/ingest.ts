@@ -13,14 +13,17 @@ export function createIngestRoutes(deps: AdminDeps): Hono {
   const r = new Hono();
 
   r.post('/', (c) => {
-    const token = BEARER.exec(c.req.header('authorization') ?? '')?.[1];
-    const user = token === undefined ? null : resolveApiKey({ db: deps.db, now: deps.now() }, token);
-    if (token !== undefined && !user) {
-      c.header('WWW-Authenticate', 'Bearer');
-      throw new AppError('unauthorized', 'clé de dépôt invalide');
+    const auth = c.req.header('authorization');
+    if (auth !== undefined) {
+      const token = BEARER.exec(auth)?.[1];
+      const user = token === undefined ? null : resolveApiKey({ db: deps.db, now: deps.now() }, token);
+      if (!user) {
+        c.header('WWW-Authenticate', 'Bearer');
+        throw new AppError('unauthorized', 'clé de dépôt invalide');
+      }
+      return importRequest(c, deps, user.id);
     }
-    // Si aucune clé n'est fournie, user?.id vaut null (dépôt automatique anonyme)
-    return importRequest(c, deps, user?.id ?? null);
+    return importRequest(c, deps, null);
   });
 
   return r;
