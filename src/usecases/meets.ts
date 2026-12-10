@@ -89,7 +89,7 @@ export function refreshMeet(b: Base, meetId: number, s: Snapshot): void {
 // Épreuve placée à la main : ne bouge plus. Sinon elle reste si son regroupement convient encore, rejoint le regroupement
 // choisi par chooseMeet, ou, seule dans le sien, lui donne l'organisateur, le lieu et la date du fichier ; à défaut, nouveau regroupement.
 // row : état avant l'import (son Snapshot est l'ancien).
-export function placeImported(b: Base, ownerId: number|null, row: CompetitionRow | null, s: Snapshot): number {
+export function placeImported(b: Base, ownerId: number | null, row: CompetitionRow | null, s: Snapshot): number {
   const candidates = (exclude: number | null) => listMeetCandidates(b.db, ownerId).filter((m) => m.id !== exclude);
   if (row === null) return chooseMeet(candidates(null), s) ?? createMeetFor(b, ownerId, s);
   if (row.placedManually) return row.meetId;
