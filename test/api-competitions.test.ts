@@ -348,7 +348,8 @@ test('sans session : 401 ; données d\'un autre organisateur : 404 et épreuves 
   const mine = await a.imported('engarde/resultats-dm15');
   assert.equal((await a.request('PATCH', `/api/admin/competitions/${r.competition.id}`, { cookie: other, json: { meetId: mine.meet.id } })).status, 404);
   const theirs = await a.importXml('engarde/resultats-hm15', { cookie: other });
-  assert.equal(theirs.body.action, 'created', 'même fichier, autre organisateur : son épreuve à lui');
+  assert.equal(otherImport.status, 403);
+  assert.equal(otherImport.body.error, 'forbidden');
   assert.notEqual(theirs.body.meet.id, r.meet.id);
   assert.equal((await a.request('PATCH', '/api/admin/competitions/abc', { cookie: a.admin, json: { closed: true } })).status, 404);
 });
