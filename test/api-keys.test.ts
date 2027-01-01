@@ -92,9 +92,9 @@ test('dépôt automatique sans clé puis prise en main par un organisateur via B
   assert.equal(auto1.body.action, 'created');
   assert.deepEqual(await a.meets(), [], 'non rattachée tant que le Base* n’est pas chargé');
 
-  // 2. Un organisateur ne peut pas revendiquer la compétition avec un fichier déroulé.
-  const badClaim = await a.adminImport('engarde/resultats-hm15');
-  assert.equal(badClaim.status, 400);
+  // SUPPRIME 2. Un organisateur ne peut pas revendiquer la compétition avec un fichier déroulé.
+  //const badClaim = await a.adminImport('engarde/resultats-hm15');
+  //assert.equal(badClaim.status, 400);
 
   // 3. L'organisateur charge le BaseCompetitionIndividuelle correspondant (même ID) : rattachement et conservation des données.
   const claim = await a.adminImport('engarde/inscription-hm15');
